@@ -1,0 +1,988 @@
+@import url('https://fonts.googleapis.com/css2?family=Michroma&family=Space+Grotesk:wght@300;400;500;700&display=swap');
+@import "tailwindcss";
+@plugin "daisyui";
+
+:root {
+  /* Medha Verse Palette - Deep Tech */
+   --bg-color: #010208; 
+  --accent-primary: #3b82f6; /* Blue 500 */
+  --accent-secondary: #ef4444; /* Red 500 */
+  --text-main: #f8fafc; /* Slate 50 */
+  --text-dim: #94a3b8; /* Slate 400 */
+  
+  --glass-bg: rgba(2, 4, 10, 0.7);
+  --glass-border: rgba(59, 130, 246, 0.2);
+  
+  /* Synaptic Shimmer Gradient (Blue to Indigo to Cyan) */
+  --shimmer-gradient: linear-gradient(
+    90deg, 
+    #1e40af 0%, 
+    #3b82f6 25%, 
+    #93c5fd 50%, 
+    #3b82f6 75%, 
+    #1e40af 100%
+  );
+}
+
+/* Global Reset */
+body {
+  margin: 0;
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  font-family: 'Space Grotesk', sans-serif;
+  transition: background-color 0.5s ease, color 0.5s ease;
+}
+html, body {
+    overflow: hidden;
+    height: 100%;
+    position: fixed;
+    width: 100%;
+}
+
+.scroll-container {
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch; 
+}
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+
+/* Logo & Headers */
+.logo-font {
+font-family: 'Michroma', sans-serif;
+}
+.nav-font {
+font-family: 'Space Grotesk', sans-serif;
+}
+
+
+/* The Shimmer Effect (Updated for Blue/Cyan) */
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+.animate-shimmer {
+  background: var(--shimmer-gradient);
+  background-size: 200% auto;
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 8s linear infinite;
+}
+
+/* CRT Scanline Overlay */
+.scanline-effect {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 50%,
+    rgba(0, 0, 0, 0.1) 50%
+  );
+  background-size: 100% 4px;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.3;
+}
+
+/* Subtle Noise/Grain */
+.bg-grain {
+  position: relative;
+}
+
+.bg-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url("https://grainy-gradients.vercel.app/noise.svg");
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: overlay;
+}
+
+/* Modern Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #000205;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e40af;
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3b82f6;
+}
+
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.05); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+        .prose p { margin-bottom: 1.5em; }
+        
+        @keyframes shine {
+          0% { left: -100%; }
+          20% { left: 100%; }
+          100% { left: 100%; }
+        }
+
+.clip-path-pedestal {
+  clip-path: polygon(15% 0%, 85% 0%, 100% 100%, 0% 100%);
+}
+
+
+        .nav-font {
+          font-family: 'Space Grotesk', sans-serif;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(34, 211, 238, 0.1); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, 0.2); }
+
+        @layer utilities {
+  .clip-hex {
+    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  }
+}
+canvas, img, div {
+  image-rendering: -webkit-optimize-contrast;
+  transform: translateZ(0);
+}
+/* Add this at the bottom of your CSS file */
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+}
+
+
+/* --- PERFECT LIGHT THEME SYSTEM --- */
+/* This section targets the hardcoded Tailwind classes from your components */
+
+/* --- EYE-FRIENDLY FADED LIGHT THEME --- */
+
+.light-theme {
+  /* Faded Zinc Palette - Much softer on the eyes than pure white */
+  --bg-color: #dee2e6; /* Muted silver/slate background */
+  --text-main: #1e293b; 
+  --text-dim: #475569;
+}
+
+/* 1. MAIN BACKGROUND: Changed from white/bright slate to a faded neutral grey */
+.light-theme body,
+.light-theme .bg-\[\#030306\], 
+.light-theme .bg-\[\#050506\],
+.light-theme .bg-\[\#010208\],
+.light-theme .bg-black {
+  background-color: #e2e8f0 !important; /* Faded, non-reflective background */
+}
+
+/* 2. DIVS & CARDS: Changed from pure white to a soft "Paper" tint */
+.light-theme .bg-white\/\[0\.02\],
+.light-theme .bg-white\/5,
+.light-theme .bg-black\/40,
+.light-theme .bg-white\/\[0\.01\],
+.light-theme .bg-black\/10,
+.light-theme .bg-\[\#0a0a0c\]\/95 {
+  background-color: #f1f5f9 !important; /* Soft off-white, prevents eye fatigue */
+  border-color: rgba(0, 0, 0, 0.05) !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* --- THE REST REMAINS AS REQUESTED --- */
+
+/* Text Overrides */
+.light-theme .text-white,
+.light-theme .text-white\/90,
+.light-theme .text-white\/80,
+.light-theme .text-slate-300 {
+  color: #1e293b !important;
+}
+
+.light-theme .text-white\/20,
+.light-theme .text-white\/30,
+.light-theme .text-white\/40,
+.light-theme .text-white\/50,
+.light-theme .text-white\/60 {
+  color: #64748b !important;
+}
+
+/* Borders */
+.light-theme .border-white\/10,
+.light-theme .border-white\/5,
+.light-theme .divide-white\/5 {
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Navbar */
+.light-theme nav.bg-black\/40,
+.light-theme nav.bg-black\/80 {
+  background-color: rgba(226, 232, 240, 0.8) !important; /* Matches faded bg */
+  border-color: rgba(0, 0, 0, 0.05) !important;
+  backdrop-filter: blur(20px) !important;
+}
+
+/* Profile Gray Overlay Fix */
+.light-theme .opacity-40 {
+  opacity: 0.85 !important;
+}
+
+/* Heatmap Fix */
+.light-theme .bg-white\/\[0\.03\] {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+.light-theme .bg-white\/10 {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Gradient Shards Fix */
+.light-theme .from-white\/\[0\.08\] {
+  --tw-gradient-from: rgba(0, 0, 0, 0.02) !important;
+}
+
+/* Tooltip and Dropdown Menus */
+.light-theme .bg-black\/95 {
+  background-color: #f8fafc !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Scrollbar Light Mode */
+.light-theme ::-webkit-scrollbar-track { background: #e2e8f0; }
+.light-theme ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+.light-theme ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Sub-Metric Shadows */
+.light-theme .bg-black\/40.rounded-lg {
+  background-color: #f1f5f9 !important;
+  border-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Ambience Glow Fix */
+.light-theme .bg-cyan-500\/5,
+.light-theme .bg-indigo-500\/5,
+.light-theme .bg-blue-600\/5,
+.light-theme .bg-purple-600\/5 {
+  opacity: 0.20 !important;
+}
+/* --- ENHANCED LIGHT THEME SEARCH & TABLE SYSTEM --- */
+
+/* Specific fix for the Table Header */
+.light-theme .table-header {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+/* SEARCH ENGINE LIGHT MODE */
+.light-theme input[type="text"] {
+  background-color: #f1f5f9 !important; /* Soft paper grey */
+  color: #1e293b !important; /* Dark slate text */
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+.light-theme input::placeholder {
+  color: #94a3b8 !important; /* Muted slate placeholder */
+}
+
+/* Search Icon and Filter Icons in Light Mode */
+.light-theme .search-icon,
+.light-theme .text-white\/20,
+.light-theme .text-white\/40 {
+  color: #64748b !important; /* Slate icon color */
+}
+
+/* Sidebar Analytics bars background */
+.light-theme .bg-black\/40 {
+  background-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Topic Map tags in light mode */
+.light-theme .bg-black\/40.border-white\/10 {
+  background-color: #f8fafc !important;
+  border-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Dropdown Menu styling for light mode */
+.light-theme select {
+  background-color: #f1f5f9 !important;
+  color: #1e293b !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+.light-theme select option {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
+
+/* NavLink title text fix */
+.light-theme .text-white\/90,
+.light-theme .text-white {
+  color: #334155 !important;
+}
+/* --- LEADERBOARD SPECIFIC THEME FIXES --- */
+
+/* LIGHT THEME LEADERBOARD FIXES */
+
+/* This kills the white box background around the search text */
+.light-theme input[type="text"] {
+    background-color: transparent !important;
+    border: none !important;
+    outline: none !important;
+    color: #1e293b !important; /* Dark text */
+}
+
+/* This fixes the podium fade-out in light mode */
+.light-theme .from-white\/10 {
+    --tw-gradient-from: rgba(0, 0, 0, 0.05) !important; /* Faded grey instead of white */
+}
+
+/* Ensure the podium avatar background stays faded */
+.light-theme .bg-black {
+    background-color: #dee2e6 !important; /* Matches main bg */
+}
+
+/* Fix search icons in light mode */
+.light-theme .search-icon {
+    color: #64748b !important;
+}
+
+/* Header fix for ELITE DECK text */
+.light-theme .text-white {
+    color: #1e293b !important;
+}
+.light-theme .text-white\/20 {
+    color: #cbd5e1 !important;
+}
+
+/* Custom overlay for Sign-Up Page Background */
+.theme-overlay {
+  transition: background-color 0.8s ease, backdrop-filter 0.8s ease;
+}
+
+
+/* Specific Search Bar Override: Targets only search/leaderboard inputs */
+.light-theme input[placeholder^="SEARCH"], 
+.light-theme input[placeholder*="SEARCH"],
+.light-theme .leaderboard-search input {
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.light-theme input::placeholder { color: #94a3b8 !important; }
+
+/* UI Elements */
+.light-theme .table-header {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+.light-theme .search-icon,
+.light-theme .text-white\/20,
+.light-theme .text-white\/40 { color: #64748b !important; }
+
+.light-theme .bg-black\/40 { background-color: rgba(0, 0, 0, 0.05) !important; }
+
+.light-theme .bg-black\/40.border-white\/10 {
+  background-color: #f8fafc !important;
+  border-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+.light-theme select {
+  background-color: #f1f5f9 !important;
+  color: #1e293b !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+.light-theme select option { background-color: #ffffff !important; color: #1e293b !important; }
+
+.light-theme .text-white\/90,
+.light-theme .text-white { color: #334155 !important; }
+
+.light-theme .theme-overlay {
+  background-color: rgba(255, 255, 255, 0.4) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+/* Ensure Holographic Core circles fade in light mode */
+.light-theme .border-cyan-400 {
+  border-color: #4338ca !important; /* Indigo in light mode */
+}
+
+.light-theme .bg-cyan-400 {
+  background-color: #4338ca !important;
+  box-shadow: 0 0 20px rgba(67, 56, 202, 0.4) !important;
+}
+
+/* --- MEDHA VERSE: PROBLEM PAGE & SUBMISSION HISTORY LIGHT THEME --- */
+
+.light-theme {
+  --bg-workspace: #f1f5f9;
+  --bg-card: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --border-subtle: rgba(0, 0, 0, 0.08);
+}
+
+/* 1. WORKSPACE BACKGROUNDS (Targeting your specific hex codes) */
+.light-theme .bg-\[\#0a0a0c\], 
+.light-theme .bg-\[\#0f0f12\],
+.light-theme .bg-\[\#0f0f12\]\/50,
+.light-theme .bg-\[\#1e1e1e\] {
+  background-color: var(--bg-workspace) !important;
+}
+
+.light-theme header.bg-\[\#0f0f12\],
+.light-theme .bg-\[\#0f0f12\].border-t {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+/* 2. TAB BUTTONS (Left & Right panes) */
+.light-theme .bg-cyan-500\/10 {
+  background-color: rgba(6, 182, 212, 0.1) !important;
+}
+
+.light-theme .text-white\/20,
+.light-theme .text-white\/30,
+.light-theme .text-white\/40 {
+  color: #94a3b8 !important;
+}
+
+.light-theme .text-white,
+.light-theme .text-slate-200,
+.light-theme .text-slate-300 {
+  color: var(--text-main) !important;
+}
+
+/* 3. SUBMISSION HISTORY (DaisyUI Overrides) */
+.light-theme .table {
+  background-color: var(--bg-card) !important;
+  color: var(--text-main) !important;
+}
+
+/* Fix Zebra Striping (The dark bars in your screenshot) */
+.light-theme .table-zebra tr:nth-child(even),
+.light-theme .table-zebra tr:nth-of-type(even) {
+  background-color: rgba(0, 0, 0, 0.02) !important;
+}
+
+.light-theme thead th {
+  background-color: #f8fafc !important;
+  color: #64748b !important;
+  border-bottom: 2px solid var(--border-subtle) !important;
+}
+
+/* 4. DAISYUI BADGE CORRECTIONS (Accepted, Pending, etc.) */
+.light-theme .badge-success {
+  background-color: #dcfce7 !important;
+  color: #15803d !important;
+  border: 1px solid #bbf7d0 !important;
+}
+
+.light-theme .badge-info {
+  background-color: #e0f2fe !important;
+  color: #0369a1 !important;
+  border: 1px solid #bae6fd !important;
+}
+
+.light-theme .badge-error {
+  background-color: #fee2e2 !important;
+  color: #b91c1c !important;
+  border: 1px solid #fecaca !important;
+}
+
+.light-theme .badge-outline {
+  border-color: var(--border-subtle) !important;
+  color: var(--text-muted) !important;
+}
+
+/* 5. MODAL & ALERTS (Submission History Popups) */
+.light-theme .modal-box {
+  background-color: var(--bg-card) !important;
+  color: var(--text-main) !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
+}
+
+.light-theme .alert-info, 
+.light-theme .alert-error {
+  background-color: #ffffff !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-main) !important;
+}
+
+/* Code block inside Modal */
+.light-theme pre.bg-gray-900 {
+  background-color: #1e293b !important; /* Keep it dark slate for coding contrast */
+  color: #f8fafc !important;
+}
+
+/* 6. CONSOLE & TEST CASE RESULTS (Slide up panel) */
+.light-theme .absolute.inset-0.bg-\[\#0a0a0c\] {
+  background-color: #ffffff !important;
+  border-top: 1px solid var(--border-subtle) !important;
+}
+
+.light-theme .bg-black\/40 {
+  background-color: rgba(0, 0, 0, 0.03) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+/* 7. REWARD POPUP (Amber Card) */
+.light-theme .bg-\[\#1a1a1e\] {
+  background-color: #ffffff !important;
+  border: 2px solid #f59e0b !important;
+  box-shadow: 0 20px 40px rgba(245, 158, 11, 0.15) !important;
+}
+
+.light-theme .bg-\[\#1a1a1e\] .text-white {
+  color: #92400e !important;
+}
+
+/* 8. SCROLLBARS */
+.light-theme .custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.light-theme .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+/* 9. LOADING SPINNER */
+.light-theme .loading-spinner {
+  color: #06b6d4 !important;
+}
+
+/* 10. EDITOR WRAPPER */
+.light-theme .bg-black\/40.p-1.rounded-lg {
+  background-color: rgba(0, 0, 0, 0.05) !important;
+}
+/* --- LOADING PAGE & EXAMPLES: LIGHT THEME REFINEMENT --- */
+
+/* 1. LOADING PAGE (Initial Initialization) */
+.light-theme .h-screen.w-full.bg-\[\#0a0a0c\],
+.light-theme .bg-\[\#0a0a0c\] {
+  background-color: #dee2e6 !important; /* Muted silver/slate background */
+}
+
+.light-theme .loading-spinner,
+.light-theme .animate-pulse.text-cyan-400 {
+  color: #0891b2 !important; /* Darker Cyan for readability on light */
+}
+
+/* 2. EXAMPLES SECTION (The card boxes) */
+.light-theme .bg-black\/30.border-white\/10 {
+  background-color: #ffffff !important; /* Elevated card look */
+  border-color: rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* Example Card Headers (Example 1, Example 2) */
+.light-theme .bg-white\/5.border-b.text-white\/30 {
+  background-color: #f8fafc !important; /* Faded grey header */
+  color: #64748b !important; /* Slate header text */
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Example Content (Input/Output labels and text) */
+.light-theme .text-cyan-400\/80,
+.light-theme .text-emerald-400\/80 {
+  font-weight: 800 !important; /* Make labels bolder */
+}
+
+.light-theme .text-slate-300 {
+  color: #1e293b !important; /* Dark Slate for the actual code/values */
+}
+
+.light-theme .text-white\/20.text-xs.mt-3 {
+  color: #94a3b8 !important; /* Explanation text color */
+}
+
+/* 3. EDITORIAL SECTION (The Protocol Restricted screen) */
+.light-theme .bg-black\/40.border-white\/5.rounded-3xl {
+  background-color: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+.light-theme .text-white\/30.text-\[10px\] {
+  color: #64748b !important; /* "Synthesized by architects" text */
+}
+
+/* 4. REFERENCE SOLUTIONS (The code preview cards) */
+.light-theme .bg-\[\#0a0a0c\].border-white\/10.group {
+  background-color: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+.light-theme .bg-white\/5.flex.items-center.justify-between {
+  background-color: #f8fafc !important; /* Header of the solution card */
+}
+
+/* 5. WORKSPACE TABS (Description, Editorial, etc.) */
+.light-theme .bg-\[\#0a0a0c\].p-1.border-b {
+  background-color: #e2e8f0 !important; /* Tab bar background */
+}
+
+.light-theme .bg-cyan-500\/10.text-cyan-400 {
+  background-color: #ffffff !important; /* Active tab is white */
+  color: #0891b2 !important;
+  border: 1px solid rgba(0, 0, 0, 0.05) !important;
+}
+
+/* 6. CONSOLE (Execution Results Panel) */
+.light-theme .bg-emerald-500\/5.border-emerald-500\/20 {
+  background-color: #ecfdf5 !important; /* Soft green success panel */
+}
+
+.light-theme .bg-rose-500\/5.border-rose-500\/20 {
+  background-color: #fff1f2 !important; /* Soft red fail panel */
+}
+
+/* Fixes the Case 1, Case 2 inner labels in terminal */
+.light-theme .text-cyan-400.text-\[10px\].uppercase {
+  color: #0369a1 !important; /* Darker blue label */
+}
+/* --- JUDGING / PROCESSING OVERLAY LIGHT THEME --- */
+
+/* 1. The Full-Screen Backdrop (Fixes the black/80 background) */
+.light-theme .fixed.inset-0.bg-black\/80.backdrop-blur-md.z-\[100\],
+.light-theme .fixed.inset-0.bg-black\/60.backdrop-blur-sm {
+  background-color: rgba(226, 232, 240, 0.8) !important; /* Soft slate-blue translucent */
+  backdrop-filter: blur(12px) !important;
+}
+
+/* 2. The Text Labels inside the overlay */
+.light-theme .fixed.inset-0.z-\[100\] .text-white,
+.light-theme .fixed.inset-0.z-\[100\] .text-xs.font-bold {
+  color: #0f172a !important; /* Deep Navy Title */
+}
+
+.light-theme .fixed.inset-0.z-\[100\] .text-white\/30,
+.light-theme .fixed.inset-0.z-\[100\] .text-\[10px\].mt-2 {
+  color: #64748b !important; /* Slate Subtext ("Checking hidden test cases...") */
+}
+
+/* 3. The Spinner Graphics */
+.light-theme .border-cyan-500\/20 {
+  border-color: rgba(6, 182, 212, 0.1) !important; /* Faint cyan ring */
+}
+
+.light-theme .border-t-cyan-500 {
+  border-top-color: #0891b2 !important; /* Solid cyan spinning tip */
+}
+
+.light-theme .text-cyan-500.animate-pulse {
+  color: #0891b2 !important; /* Database icon inside spinner */
+}
+
+/* 4. Points Popup Backdrop (If triggered during processing) */
+.light-theme .fixed.inset-0.bg-black\/60.backdrop-blur-sm {
+  background-color: rgba(0, 0, 0, 0.2) !important; /* Darken slightly to focus on the points card */
+}
+
+/* 5. Tooltip specifically for problem page */
+.light-theme .react-tooltip {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  border: 1px solid rgba(0,0,0,0.1) !important;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+}
+/* --- NOTIFICATION & ADMIN PANEL LIGHT THEME --- */
+
+.light-theme {
+  --admin-sidebar: #f8fafc;
+  --admin-main: #f1f5f9;
+  --card-bg: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border-color: rgba(0, 0, 0, 0.08);
+}
+
+/* 1. NOTIFICATION PAGE OVERRIDES */
+.light-theme .bg-\[\#020204\] {
+  background-color: #dee2e6 !important; /* Silver/Slate base */
+}
+
+/* Transmission Feed Cards */
+.light-theme .bg-white\/\[0\.02\],
+.light-theme .bg-white\/\[0\.03\],
+.light-theme .bg-white\/\[0\.04\] {
+  background-color: var(--card-bg) !important;
+  border-color: var(--border-color) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* Notification Icons & Text */
+.light-theme .text-slate-300,
+.light-theme .text-white {
+  color: var(--text-primary) !important;
+}
+
+.light-theme .text-white\/50,
+.light-theme .text-white\/20,
+.light-theme .text-white\/10 {
+  color: var(--text-secondary) !important;
+}
+
+/* 2. ADMIN PANEL OVERRIDES */
+.light-theme .bg-\[\#050505\] {
+  background-color: var(--admin-main) !important;
+}
+
+/* Admin Sidebar */
+.light-theme .bg-\[\#080808\] {
+  background-color: var(--admin-sidebar) !important;
+  border-right: 1px solid var(--border-color) !important;
+}
+
+/* Admin Card Container */
+.light-theme .bg-\[\#0A0A0C\] {
+  background-color: var(--card-bg) !important;
+  border-color: var(--border-color) !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Admin Menu Items */
+.light-theme .text-slate-500 {
+  color: #64748b !important;
+}
+
+.light-theme .hover\:bg-white\/5:hover {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+/* --- PROFILE PAGE: SPECIFIC SECTION FIXES --- */
+
+/* 1. PROFILE PICTURE, EMAIL & UID SECTION */
+.light-theme .bg-\[\#030306\] {
+  background-color: #e2e8f0 !important;
+}
+
+.light-theme .opacity-40 {
+  opacity: 0.9 !important; /* Make profile pic clear */
+  filter: saturate(1.1);
+}
+
+/* UID & Email Labels */
+.light-theme .text-white\/50 {
+  color: #334155 !important; /* Darker slate for UID/Email */
+  font-weight: 600;
+}
+
+.light-theme .border-white\/5,
+.light-theme .border-white\/10 {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+/* 2. SUBMISSION ACTIVITY (HEATMAP GRID) */
+.light-theme .bg-white\/\[0\.02\] {
+  background-color: var(--card-bg) !important;
+}
+
+/* Heatmap Grid Cells */
+.light-theme .bg-white\/\[0\.03\] {
+  background-color: rgba(0, 0, 0, 0.06) !important; /* Empty days */
+}
+
+.light-theme .bg-white\/10 {
+  background-color: rgba(0, 0, 0, 0.15) !important; /* Low activity */
+}
+
+.light-theme .bg-white\/40 {
+  background-color: rgba(0, 0, 0, 0.35) !important; /* Medium activity */
+}
+
+/* Heatmap Labels */
+.light-theme .text-white\/20,
+.light-theme .text-white\/30 {
+  color: #64748b !important;
+  font-weight: 700;
+}
+
+/* 3. ACHIEVEMENT SECTION (BADGE CRESTS) */
+/* This ensures the badge containers and technical ribbons look premium on light */
+.light-theme .fill-black\/80 {
+  fill: #f1f5f9 !important; /* Ribbon color change */
+  stroke: rgba(0, 0, 0, 0.1);
+}
+
+.light-theme #badgeGrad stop[stop-opacity="0.2"] {
+  stop-opacity: 0.05; /* Soften the badge interior gradients */
+}
+
+.light-theme .text-white.group-hover\:text-cyan-400 {
+  color: #1e293b !important; /* Badge labels text */
+}
+
+/* 4. EXPERTISE & RECENT SUBMISSIONS GRID */
+.light-theme .bg-black\/40 {
+  background-color: rgba(0, 0, 0, 0.03) !important;
+}
+
+.light-theme .divide-white\/5 > * {
+  border-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+.light-theme .group\:hover\:bg-white\/\[0\.03\]:hover {
+  background-color: rgba(0, 0, 0, 0.02) !important;
+}
+
+/* Expertise Tags */
+.light-theme .bg-black\/40.border-white\/10 {
+  background-color: #f8fafc !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* 5. HERO METRIC FIX (Points & Total Solved) */
+.light-theme .bg-white\/\[0\.02\].border-white\/10.backdrop-blur-md {
+  background-color: #ffffff !important;
+  border-color: rgba(0,0,0,0.05) !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* General Link Text in Grids */
+.light-theme .text-white\/80 {
+  color: #1e293b !important;
+}
+/* --- LANDING PAGE SPECIFIC LIGHT THEME --- */
+
+.light-theme {
+  /* Fix the deep dark background to a crisp Solarpunk white/slate */
+  --lp-bg: #f8fafc;
+  --lp-card-bg: rgba(255, 255, 255, 0.7);
+  --lp-border: rgba(15, 23, 42, 0.1);
+  --lp-text-heading: #0f172a;
+  --lp-text-body: #334155;
+}
+
+/* 1. Main Background Override */
+.light-theme .bg-\[\#020617\] {
+  background-color: var(--lp-bg) !important;
+}
+
+/* 2. HUD Stats & Modern Feature Cards */
+.light-theme .bg-black\/40 {
+  background-color: var(--lp-card-bg) !important;
+  border-color: var(--lp-border) !important;
+  backdrop-filter: blur(20px) !important;
+  box-shadow: 
+    0 10px 15px -3px rgba(0, 0, 0, 0.05),
+    0 4px 6px -4px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* 3. Typography Adjustments */
+.light-theme .text-slate-100,
+.light-theme .logo-font.text-7xl,
+.light-theme .text-white {
+  color: var(--lp-text-heading) !important;
+}
+
+.light-theme .text-slate-400 {
+  color: var(--lp-text-body) !important;
+}
+
+.light-theme .text-slate-500 {
+  color: #64748b !important; /* Muted sub-labels */
+}
+
+/* 4. Button & Icon Container adjustments */
+.light-theme .bg-white {
+  background-color: #0f172a !important; /* Invert the primary button */
+  color: #ffffff !important;
+}
+
+.light-theme .bg-white\/5 {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+}
+
+/* 5. HUD Accent Borders */
+.light-theme .border-white\/10 {
+  border-color: var(--lp-border) !important;
+}
+
+/* 6. Neural Core Accents */
+/* Ensures the core rings aren't too faint on white */
+.light-theme .border-cyan-500\/20 {
+  border-color: rgba(8, 145, 178, 0.3) !important;
+}
+.light-theme .border-indigo-500\/30 {
+  border-color: rgba(67, 56, 202, 0.2) !important;
+}
+
+/* 7. Feature Card Hover Effect */
+.light-theme .group-hover\:bg-cyan-500\/10:hover {
+  background-color: rgba(6, 182, 212, 0.1) !important;
+}
+
+/* 8. Star Trail Cursor Correction */
+/* Makes the cursor trail visible on light bg */
+.light-theme .text-cyan-400.blur-\[1px\] {
+  color: #0891b2 !important;
+  filter: drop-shadow(0 0 2px rgba(8, 145, 178, 0.2));
+}
+
+.light-theme .shadow-\[0_0_15px_white\] {
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* 9. Scanning Lines Override */
+.light-theme .opacity-20.pointer-events-none {
+  opacity: 0.05 !important; /* Make scanlines very subtle in light mode */
+  mix-blend-mode: multiply;
+}
+
+/* 10. HUD specific values */
+.light-theme .MiniHUDStat .text-3xl {
+  filter: saturate(1.2) contrast(1.1); /* Make the Cyan/Red/Indigo values "pop" */
+}
+/* Enable smooth transitions for all theme-related properties */
+body, 
+div, 
+nav, 
+span, 
+p, 
+section, 
+header, 
+footer, 
+input, 
+button, 
+a,
+svg {
+  transition: 
+    background-color 0.5s ease, 
+    color 0.5s ease, 
+    border-color 0.5s ease, 
+    box-shadow 0.5s ease, 
+    backdrop-filter 0.5s ease,
+    fill 0.5s ease,
+    stroke 0.5s ease !important;
+}
+
+/* Ensure the background specifically transitions smoothly */
+body {
+  margin: 0;
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  font-family: 'Space Grotesk', sans-serif;
+  /* Existing transition might be overwritten, keep it here to be safe */
+  transition: background-color 0.5s ease, color 0.5s ease;
+}
+.light-theme nav.bg-black/40,
+.light-theme nav.bg-black/80 {
+  background-color: rgba(226, 232, 240, 0.8) !important;
+  transition: background-color 0.5s ease, backdrop-filter 0.5s ease !important;
+}
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: transparent;
+}
