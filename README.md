@@ -95,25 +95,9 @@ issues:
     frontend uses an axiosClient.js configuration with withCredentials: true to
     allow secure cookie/token exchange.
 
-⚙️ Installation & Setup
 
-1. Clone the repository
 
-git clone https://github.com/yourusername/medhaverse-frontend.git
-cd medhaverse-frontend
-
-2. Install Dependencies
-
-npm install
-
-3. Environment Configuration
-
-Create a .env file in the root directory:
-
-VITE_BACKEND_URL=http://localhost:3000
-VITE_GEMINI_API_KEY=your_key_here
-
-4. Run Development Server
+ Run Development Server
 
 npm run dev
 
