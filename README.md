@@ -1,40 +1,77 @@
+
+
 🌌 Medhaverse Frontend
-Medhaverse is the client-side application for a next-generation competitive coding and hackathon platform. Built with React 19 and Vite, it provides a high-performance, interactive, and aesthetically pleasing environment for developers to practice, compete, and grow with AI assistance.
+
+React Vite Tailwind Redux Zod
+
+Medhaverse is a high-performance, next-generation competitive coding and
+hackathon platform. Built with React 19 and Vite, it offers an aesthetically
+pleasing and interactive environment designed for developers to practice,
+compete, and grow with the help of integrated AI mentorship.
+
 🚀 Key Features
+
 🖥️ Professional IDE Experience
-Monaco Editor Integration: Uses the same core as VS Code for an industry-standard coding experience, including syntax highlighting and smart indentations.
-Flexible Layouts: Implements react-split and react-resizable-panels to allow users to customize their workspace between the problem statement, editor, and console.
+
+  - Monaco Editor Integration: Industry-standard coding experience using the
+    same core as VS Code, featuring syntax highlighting, smart indentations, and
+    multi-language support.
+  - Flexible Layouts: Implements react-split and react-resizable-panels allowing
+    users to customize their workspace between the problem statement, editor,
+    and console.
+
 🧠 AI Mentorship & Discussions
-Chaitanya AI: A dedicated side-chat component (ChatAI.jsx) integrated with Redux to provide real-time hints and mentorship.
-Rich Content Rendering: Full support for Markdown, LaTeX (via KaTeX), and Syntax Highlighting for clear, readable problem statements and discussion posts.
+
+  - Chaitanya AI: A dedicated side-chat assistant (ChatAI.jsx) integrated with
+    Redux to provide real-time logic hints and mentorship without spoiling
+    solutions.
+  - Rich Content Rendering: Full support for Markdown, LaTeX (via KaTeX), and
+    Syntax Highlighting for professional-grade problem statements and forum
+    posts.
+
 🏆 Contests & Hackathons
-Dynamic Participation: Dedicated pages for browsing, registering, and competing in real-time coding contests and team-based hackathons.
-Leaderboards: Real-time global and contest-specific standings to drive competition.
+
+  - Dynamic Participation: Real-time browsing and registration for coding
+    contests and team-based hackathons.
+  - Live Leaderboards: Global and contest-specific standings to foster a
+    competitive spirit.
+
 👤 User Analytics & Gamification
-Contribution Heatmap: A GitHub-style activity tracker using react-calendar-heatmap to visualize consistency.
-Smart Profiles: Interactive profile pages showing earned badges, submission history, and streak stats.
+
+  - Contribution Heatmap: A GitHub-inspired activity tracker
+    (react-calendar-heatmap) to visualize daily consistency.
+  - Smart Profiles: Interactive profiles displaying earned badges, detailed
+    submission history, and current streaks.
+
 🛠️ Advanced Tech Stack
+
 🎨 UI & Styling
-Tailwind CSS + DaisyUI: Uses Tailwind for utility-first styling combined with DaisyUI for beautiful, themeable components (Buttons, Modals, Drawers) with minimal CSS bloat.
-Framer Motion: Smooth transitions and micro-interactions for a premium feel.
-Lucide React: A clean and consistent icon library.
+
+  - Tailwind CSS + DaisyUI: Utility-first styling combined with DaisyUI for
+    beautiful, accessible, and themeable components with zero CSS bloat.
+  - Framer Motion: High-quality transitions and micro-interactions.
+  - Lucide React: A clean, lightweight icon library.
+
 📋 Form Handling & Validation
-React-Hook-Form: Leverages the useForm hook to handle complex forms (SignUp, Create Problem) with minimal re-renders and clean code.
-Zod + Hook Form Resolver:
-We use Zod for strict schema-based validation.
-Since Zod doesn't talk to React-Hook-Form directly, we use @hookform/resolvers to bridge them.
-Benefit: You get typed error messages (e.g., "firstName should contain at least 3 characters") automatically.
+
+  - React-Hook-Form: Optimized form management using the useForm hook to ensure
+    minimum re-renders.
+  - Zod + Hook Form Resolver: Schema-based validation that provides typed error
+    messages (e.g., "firstName should contain at least 3 characters")
+    automatically.
+
 ⚡ State Management
-Redux Toolkit: Centralized store managing:
-authSlice: User session and permissions.
-chatSlice: AI interaction history.
-themeSlice: Dark/Light mode preferences.
+
+  - Redux Toolkit: Centralized logic for:
+      - authSlice: Global user session and permission management.
+      - chatSlice: Persistent AI interaction history.
+      - themeSlice: Dark/Light mode preferences.
+
 📁 Project Structure
-code
-Text
+
 src/
 ├── components/
-│   ├── admin/      # Management components (CreateContest, UpdateProblem, etc.)
+│   ├── admin/      # Management (CreateContest, CreateProblem, etc.)
 │   ├── common/     # Reusable UI (Navbar, ChatAI, Leaderboard, History)
 ├── pages/
 │   ├── admin/      # Admin dashboard and control panel
@@ -42,48 +79,62 @@ src/
 │   ├── contest/    # Contest listing and detail views
 │   ├── hackathon/  # Hackathon management and registration
 │   ├── profile/    # User settings and notification center
-│   └── user/       # Core experience (Practice, Problem Page, Homepage)
-├── store/          # Redux Toolkit logic (Slices & Store configuration)
+│   └── user/       # Core (Practice, Problem Page, Homepage)
+├── store/          # Redux Toolkit logic (Slices & Store)
 ├── utils/          # Axios instance and API interceptors
 └── App.jsx         # Routing and global layout
+
 🛡️ Handling Security (CORS)
-During development, you might encounter CORS (Cross-Origin Resource Sharing) issues.
-The Cause: Browser security prevents a frontend on port 5173 from talking to a backend on port 3000 unless specifically allowed.
-The Solution: Our backend is configured to accept requests from our specific frontend origin. On the frontend, we use axiosClient.js with withCredentials: true to ensure secure token exchange.
-🛠️ Installation & Setup
-Clone the repository:
-code
-Bash
+
+During development, you may encounter CORS (Cross-Origin Resource Sharing)
+issues:
+
+  - The Cause: Browsers block requests if the Frontend (port 5173) and Backend
+    (port 3000) differ.
+  - The Solution: Our backend is configured to whitelist specific origins. The
+    frontend uses an axiosClient.js configuration with withCredentials: true to
+    allow secure cookie/token exchange.
+
+⚙️ Installation & Setup
+
+1. Clone the repository
+
 git clone https://github.com/yourusername/medhaverse-frontend.git
 cd medhaverse-frontend
-Install Dependencies:
-code
-Bash
+
+2. Install Dependencies
+
 npm install
-Environment Configuration:
+
+3. Environment Configuration
+
 Create a .env file in the root directory:
-code
-Env
+
 VITE_BACKEND_URL=http://localhost:3000
 VITE_GEMINI_API_KEY=your_key_here
-Run Development Server:
-code
-Bash
+
+4. Run Development Server
+
 npm run dev
+
 📝 Form Example (RHF + Zod)
-Instead of manual state management:
-code
-JavaScript
+
+We avoid manual state management for forms to improve performance:
+
 // Example implementation in SignUp.jsx
 const schema = zod.object({
-  firstName: zod.string().min(3, "Too short!"),
-  email: zod.string().email(),
+  firstName: zod.string().min(3, "First name must be at least 3 characters"),
+  email: zod.string().email("Invalid email address"),
 });
 
 const { register, handleSubmit, formState: { errors } } = useForm({
   resolver: zodResolver(schema)
 });
 
-// usage
-<input {...register("firstName")} />
-{errors.firstName && <span>{errors.firstName.message}</span>}
+// JSX usage
+<input {...register("firstName")} className="input" />
+{errors.firstName && <span className="text-red-500">{errors.firstName.message}</span>}
+
+📄 License
+
+This project is licensed under the MIT License.
