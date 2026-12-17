@@ -1,244 +1,1401 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Sparkles, Activity, Cpu, Zap, Globe, Code, Bot, 
-  Terminal, Command, Code2, GitBranch, MessageSquare, 
-  Send, ChevronRight, ArrowUpRight, ShieldCheck, HardDrive, 
-  BrainCircuit
-} from 'lucide-react';
-import { useSelector } from 'react-redux';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { NavLink } from 'react-router';
+import { motion, AnimatePresence } from 'framer-motion';
+import * as THREE from 'three';
+import {
+  Rocket, Trophy, Terminal, Zap,
+  ChevronRight, ArrowUpRight, Globe,
+  ArrowRight, MessageSquare, Code2, Layers,
+  ChevronDown, ArrowUp, Compass, BookOpen, BarChart3
+} from 'lucide-react';
 
-// --- 1. HEAVY 3D BACKGROUND ENGINE ---
-const Deep3DBackground = () => {
-  const codeSymbols = ["{ }", "=>", "</>", "( )", "++", "&&", "||", "[]", ";", "=="];
-  const isDark = useSelector((state) => state.theme.isDark);
-  
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08, delayChildren: 0.04 }
+  }
+};
+
+const sectionVariants = {
+  hidden: { opacity: 0, y: 24 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring', stiffness: 110, damping: 18 }
+  }
+};
+
+const LIGHT_THEMES = new Set([
+  'light', 'cupcake', 'bumblebee', 'emerald', 'corporate',
+  'retro', 'valentine', 'garden', 'lofi', 'pastel', 'fantasy',
+  'wireframe', 'cmyk', 'autumn', 'acid', 'lemonade', 'winter', 'nord', 'silk'
+]);
+
+const detectLightTheme = () => {
+  if (typeof document === 'undefined') return false;
+  const root = document.documentElement;
+  const body = document.body;
+  if (
+    root.classList.contains('light-theme') ||
+    body?.classList.contains('light-theme') ||
+    root.classList.contains('light') ||
+    body?.classList.contains('light')
+  ) {
+    return true;
+  }
+  const theme = root.getAttribute('data-theme') || body?.getAttribute('data-theme');
+  if (theme && LIGHT_THEMES.has(theme.toLowerCase())) return true;
+  return false;
+};
+
+const useIsLightTheme = () => {
+  const [isLight, setIsLight] = useState(detectLightTheme);
+
+  useEffect(() => {
+    const update = () => setIsLight(detectLightTheme());
+    update();
+
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'class']
+    });
+    if (document.body) {
+      observer.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'class']
+      });
+    }
+    return () => observer.disconnect();
+  }, []);
+
+  return isLight;
+};
+
+const findScrollableElements = (node) => {
+  if (typeof window === 'undefined') return [];
+  const list = [];
+  let el = node;
+  while (el && el !== document.documentElement) {
+    const style = window.getComputedStyle(el);
+    const oy = style.overflowY;
+    if ((oy === 'auto' || oy === 'scroll' || oy === 'overlay') && el.scrollHeight > el.clientHeight) {
+      list.push(el);
+    }
+    el = el.parentElement;
+  }
+  const sc = document.querySelector('.scroll-container');
+  if (sc && !list.includes(sc)) list.push(sc);
+  return list;
+};
+
+const MARQUEE_ITEMS = [
+  'C++', 'Python', 'JavaScript', 'Java',
+  'Arrays & Hashing', 'Trees & Graphs', 'Dynamic Programming',
+  'Binary Search', 'Sliding Window', 'Weekly Contests',
+  'Team Hackathons', 'Daily Challenge', 'Global Leaderboard'
+];
+
+const STUDY_TRACKS_PREVIEW = [
+  {
+    title: 'Arrays & Two Pointers',
+    count: 'Core Patterns',
+    desc: 'Build strong fundamentals with sliding window, prefix sums, and sorting.',
+    color: 'from-cyan-400 to-blue-500'
+  },
+  {
+    title: 'Trees & Graph Traversal',
+    count: 'BFS & DFS',
+    desc: 'Master recursion, binary trees, shortest paths, and topological sorting.',
+    color: 'from-indigo-400 to-purple-500'
+  },
+  {
+    title: 'Dynamic Programming',
+    count: 'Optimization',
+    desc: 'Break down overlapping subproblems with memoization and tabulation.',
+    color: 'from-amber-400 to-orange-500'
+  },
+  {
+    title: 'Interview Top 75',
+    count: 'Company Prep',
+    desc: 'High-frequency coding questions asked in top software engineering interviews.',
+    color: 'from-emerald-400 to-teal-500'
+  }
+];
+
+const FAQS = [
+  {
+    q: 'Is Medhaverse free to start?',
+    a: 'Yes! Create a free account to solve practice problems, join weekly coding contests, track your daily streak, and explore community solutions.'
+  },
+  {
+    q: 'Which programming languages are supported?',
+    a: 'You can write, run, and submit code in C++, Python, JavaScript, Java, and more directly in our online code editor.'
+  },
+  {
+    q: 'How do Contests and Hackathons work?',
+    a: 'Contests challenge you to solve algorithmic problems against the clock on a live leaderboard. Hackathons let you team up and build projects before the submission deadline.'
+  },
+  {
+    q: 'How does Medhaverse help me prepare for interviews?',
+    a: 'With structured topic roadmaps, daily challenges, and peer explanations in Discuss, you build both speed and deep problem-solving intuition.'
+  }
+];
+
+/* ============================================================================
+   MEDHAVERSE LOGO (Matches the geometric M✦ mark)
+   ============================================================================ */
+const MedhaverseLogo = ({ className = 'w-7 h-7' }) => (
+  <svg
+    viewBox="0 0 64 64"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-label="Medhaverse Logo"
+  >
+    <defs>
+      <linearGradient id="medhaLandingLogoGrad" x1="10" y1="50" x2="54" y2="12" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#6366f1" />
+        <stop offset="55%" stopColor="#8b5cf6" />
+        <stop offset="100%" stopColor="#a855f7" />
+      </linearGradient>
+    </defs>
+    <path
+      d="M10 49L21.5 18L32 37L42.5 18L54 49H45.2L39.6 32.5L32 46.5L24.4 32.5L18.8 49H10Z"
+      fill="url(#medhaLandingLogoGrad)"
+    />
+    <path
+      d="M49 9L51.2 14.8L57 17L51.2 19.2L49 25L46.8 19.2L41 17L46.8 14.8L49 9Z"
+      fill="#a855f7"
+    />
+    <path
+      d="M40.5 34L42 37.5L45.5 39L42 40.5L40.5 44L39 40.5L35.5 39L39 37.5L40.5 34Z"
+      fill="#c4b5fd"
+    />
+  </svg>
+);
+
+/* ============================================================================
+   OPEN HERO ILLUSTRATION (NO BOX) FOR LANDING PAGE
+   ============================================================================ */
+const LandingHeroVisual = ({ isLight, t }) => {
+  const stageRef = useRef(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+
+  const handleMouseMove = (e) => {
+    if (!stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ rx: -y * 6, ry: x * 8 });
+  };
+
+  const resetTilt = () => setTilt({ rx: 0, ry: 0 });
+
   return (
-    <motion.div 
-      initial={{ opacity: 0 }} 
-      animate={{ opacity: 1 }} 
-      transition={{ duration: 2 }}
-      className="fixed inset-0 bg-[#020617] overflow-hidden pointer-events-none z-0"
+    <motion.div
+      ref={stageRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={resetTilt}
+      animate={{ rotateX: tilt.rx, rotateY: tilt.ry }}
+      transition={{ type: 'spring', stiffness: 180, damping: 18 }}
+      style={{ transformStyle: 'preserve-3d', perspective: 900 }}
+      className="relative flex flex-col items-center gap-4"
     >
-      <div className="absolute inset-0 flex items-center justify-center" style={{ perspective: '1000px' }}>
-        <div 
-          className="absolute w-[200%] h-[200%] opacity-20"
-          style={{
-            backgroundImage: `linear-gradient(to right, #0891b2 1px, transparent 1px), linear-gradient(to bottom, #4338ca 1px, transparent 1px)`,
-            backgroundSize: '80px 80px',
-            transform: 'rotateX(65deg) translateZ(-200px)',
-            maskImage: 'radial-gradient(circle, black, transparent 80%)',
-          }}
+      <div className="relative w-full max-w-[490px] flex flex-col items-center">
+        {/* Soft Ambient Backlight */}
+        <motion.div
+          animate={{ scale: [1, 1.08, 1], opacity: [0.3, 0.55, 0.3] }}
+          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+          className={`pointer-events-none absolute top-6 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full blur-3xl ${
+            isLight ? 'bg-sky-400/20' : 'bg-cyan-500/15'
+          }`}
+        />
+        <motion.div
+          animate={{ scale: [1.05, 0.96, 1.05], opacity: [0.25, 0.5, 0.25] }}
+          transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+          className={`pointer-events-none absolute bottom-6 right-10 w-52 h-52 rounded-full blur-3xl ${
+            isLight ? 'bg-indigo-400/20' : 'bg-indigo-500/18'
+          }`}
         />
 
-        {codeSymbols.map((symbol, i) => (
+        {/* Subtle Rotating Rings */}
+        <div className="pointer-events-none absolute inset-x-0 top-4 flex items-center justify-center">
           <motion.div
-            key={i}
-            initial={{ z: -500, opacity: 0 }}
-            animate={{ 
-              z: [ -500, 500 ], 
-              opacity: [0, 0.5, 0],
-              x: Math.sin(i) * 300,
-              y: Math.cos(i) * 300
-            }}
-            transition={{ duration: Math.random() * 10 + 10, repeat: Infinity, ease: "linear" }}
-            className="absolute font-mono text-4xl font-bold text-cyan-500/40"
-          >
-            {symbol}
-          </motion.div>
-        ))}
-
-        <div className="relative w-[600px] h-[600px] flex items-center justify-center">
-          <motion.div 
-            animate={{ rotateZ: 360, rotateX: 30 }} transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-            className="absolute w-full h-full border-[1px] border-cyan-500/20 rounded-full border-dashed"
+            animate={{ rotate: 360 }}
+            transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
+            className={`w-64 h-64 sm:w-72 sm:h-72 rounded-full border border-dashed ${
+              isLight ? 'border-cyan-500/30' : 'border-cyan-400/18'
+            }`}
           />
-          <motion.div 
-            animate={{ rotateZ: -360, rotateY: 20 }} transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-            className="absolute w-[80%] h-[80%] border-[2px] border-indigo-500/30 rounded-full border-t-transparent border-b-transparent"
-          />
-          <motion.div 
-            animate={{ rotateZ: 360 }} transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-            className="absolute w-[60%] h-[60%] border-[4px] border-red-600/20 rounded-full border-l-transparent border-r-transparent blur-[1px]"
-          />
-          <div className="w-4 h-4 bg-red-500 rounded-full shadow-[0_0_50px_20px_rgba(239,68,68,0.4)] animate-pulse" />
         </div>
+        <div className="pointer-events-none absolute inset-x-0 top-8 flex items-center justify-center">
+          <motion.div
+            animate={{ rotate: -360 }}
+            transition={{ duration: 22, repeat: Infinity, ease: 'linear' }}
+            className={`w-52 h-52 sm:w-60 sm:h-60 rounded-full border ${
+              isLight ? 'border-indigo-500/20' : 'border-indigo-400/15'
+            }`}
+          />
+        </div>
+
+        {/* Clean Image in Open Space */}
+        <motion.img
+          src="/landingpage-boy.png"
+          alt="Developer coding on Medhaverse"
+          animate={{ y: [0, -6, 0] }}
+          transition={{ duration: 4.4, repeat: Infinity, ease: 'easeInOut' }}
+          className="relative z-10 block w-full max-w-[460px] h-auto select-none drop-shadow-[0_14px_28px_rgba(34,211,238,0.16)]"
+        />
+
+        {/* Subtle Glowing Horizon Line */}
+        <div className="relative z-10 w-full max-w-[440px] h-[2px] bg-gradient-to-r from-transparent via-cyan-400/75 to-transparent" />
+        <div className="relative z-10 w-2/3 h-3 bg-gradient-to-r from-cyan-400/20 via-indigo-500/25 to-cyan-400/20 blur-md -mt-1" />
       </div>
-      <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%] pointer-events-none opacity-20" />
+
+      <div className="flex w-full max-w-[460px] items-center justify-between text-xs">
+        <span className={`font-medium ${t.muted}`}>Learn visually, solve faster, compete globally</span>
+        <NavLink to="/practice" className={`font-bold flex items-center gap-1 shrink-0 ${t.accentText}`}>
+          Try Problems <ArrowRight size={13} />
+        </NavLink>
+      </div>
     </motion.div>
   );
 };
 
-// --- 2. SHOOTING STAR CURSOR ---
-const StarTrailCursor = () => {
-  const [pos, setPos] = useState({ x: 0, y: 0 });
-  const [history, setHistory] = useState([]);
+/* ============================================================================
+   3D BACKGROUND: CYAN & INDIGO ALGORITHMIC CORE, GRAPH NETWORK & WAVE GRID
+   ============================================================================ */
+const CodingUniverse3D = ({ isLight, pageRef }) => {
+  const containerRef = useRef(null);
 
   useEffect(() => {
-    const move = (e) => {
-      setPos({ x: e.clientX, y: e.clientY });
-      setHistory(h => [{ id: Math.random(), x: e.clientX, y: e.clientY }, ...h].slice(0, 15));
+    const container = containerRef.current;
+    if (!container) return;
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+    } catch {
+      return;
+    }
+
+    const fogColor = isLight ? 0xe2e8f0 : 0x030306;
+    const primaryColor = isLight ? 0x0284c7 : 0x22d3ee;
+    const secondaryColor = isLight ? 0x4338ca : 0x818cf8;
+    const gridColor = isLight ? 0x0369a1 : 0x0ea5e9;
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(fogColor, 0.03);
+
+    const camera = new THREE.PerspectiveCamera(
+      55,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      120
+    );
+    camera.position.set(0, 1.2, 16);
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000000, 0);
+    container.appendChild(renderer.domElement);
+
+    const coreGroup = new THREE.Group();
+    coreGroup.position.set(5.2, 1.8, -3.2);
+    scene.add(coreGroup);
+
+    const outerGeo = new THREE.IcosahedronGeometry(3.2, 1);
+    const outerWire = new THREE.WireframeGeometry(outerGeo);
+    const outerMat = new THREE.LineBasicMaterial({
+      color: primaryColor,
+      transparent: true,
+      opacity: isLight ? 0.24 : 0.22
+    });
+    const outerCore = new THREE.LineSegments(outerWire, outerMat);
+    coreGroup.add(outerCore);
+
+    const innerGeo = new THREE.OctahedronGeometry(1.8, 0);
+    const innerWire = new THREE.WireframeGeometry(innerGeo);
+    const innerMat = new THREE.LineBasicMaterial({
+      color: secondaryColor,
+      transparent: true,
+      opacity: isLight ? 0.32 : 0.42
+    });
+    const innerCore = new THREE.LineSegments(innerWire, innerMat);
+    coreGroup.add(innerCore);
+
+    const nucleusGeo = new THREE.IcosahedronGeometry(0.65, 1);
+    const nucleusMat = new THREE.MeshBasicMaterial({
+      color: primaryColor,
+      wireframe: true,
+      transparent: true,
+      opacity: isLight ? 0.38 : 0.52
+    });
+    const nucleus = new THREE.Mesh(nucleusGeo, nucleusMat);
+    coreGroup.add(nucleus);
+
+    const ring1Geo = new THREE.TorusGeometry(4.4, 0.018, 8, 96);
+    const ring1Mat = new THREE.MeshBasicMaterial({
+      color: primaryColor,
+      transparent: true,
+      opacity: isLight ? 0.24 : 0.28
+    });
+    const ring1 = new THREE.Mesh(ring1Geo, ring1Mat);
+    ring1.rotation.x = Math.PI / 2.6;
+    ring1.rotation.y = 0.4;
+    coreGroup.add(ring1);
+
+    const ring2Geo = new THREE.TorusGeometry(5.2, 0.014, 8, 96);
+    const ring2Mat = new THREE.MeshBasicMaterial({
+      color: secondaryColor,
+      transparent: true,
+      opacity: isLight ? 0.22 : 0.24
+    });
+    const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+    ring2.rotation.x = -Math.PI / 3.2;
+    ring2.rotation.z = 0.7;
+    coreGroup.add(ring2);
+
+    const satelliteGroup = new THREE.Group();
+    const satGeo = new THREE.OctahedronGeometry(0.15, 0);
+    const satMatCyan = new THREE.MeshBasicMaterial({ color: primaryColor });
+    const satMatIndigo = new THREE.MeshBasicMaterial({ color: secondaryColor });
+    for (let i = 0; i < 6; i++) {
+      const sat = new THREE.Mesh(satGeo, i % 2 === 0 ? satMatCyan : satMatIndigo);
+      const angle = (i / 6) * Math.PI * 2;
+      sat.position.set(Math.cos(angle) * 4.4, Math.sin(angle) * 1.3, Math.sin(angle) * 4.4);
+      satelliteGroup.add(sat);
+    }
+    coreGroup.add(satelliteGroup);
+
+    const graphGroup = new THREE.Group();
+    scene.add(graphGroup);
+
+    const nodeCount = 56;
+    const nodePositions = [];
+    const nodeVelocities = [];
+    for (let i = 0; i < nodeCount; i++) {
+      nodePositions.push(
+        new THREE.Vector3(
+          (Math.random() - 0.5) * 32,
+          (Math.random() - 0.5) * 18,
+          (Math.random() - 0.5) * 14 - 4
+        )
+      );
+      nodeVelocities.push(
+        new THREE.Vector3(
+          (Math.random() - 0.5) * 0.008,
+          (Math.random() - 0.5) * 0.008,
+          (Math.random() - 0.5) * 0.006
+        )
+      );
+    }
+
+    const nodeGeo = new THREE.BufferGeometry();
+    const nodePosArr = new Float32Array(nodeCount * 3);
+    nodeGeo.setAttribute('position', new THREE.BufferAttribute(nodePosArr, 3));
+    const nodeMat = new THREE.PointsMaterial({
+      color: primaryColor,
+      size: 0.14,
+      transparent: true,
+      opacity: isLight ? 0.58 : 0.75
+    });
+    graphGroup.add(new THREE.Points(nodeGeo, nodeMat));
+
+    const maxEdges = nodeCount * nodeCount;
+    const edgePosArr = new Float32Array(maxEdges * 6);
+    const edgeGeo = new THREE.BufferGeometry();
+    edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePosArr, 3));
+    const edgeMat = new THREE.LineBasicMaterial({
+      color: secondaryColor,
+      transparent: true,
+      opacity: isLight ? 0.16 : 0.16
+    });
+    graphGroup.add(new THREE.LineSegments(edgeGeo, edgeMat));
+
+    const terrainGeo = new THREE.PlaneGeometry(54, 34, 42, 26);
+    terrainGeo.rotateX(-Math.PI / 2.15);
+    const terrainPos = terrainGeo.attributes.position;
+    const baseTerrainY = new Float32Array(terrainPos.count);
+    for (let i = 0; i < terrainPos.count; i++) {
+      baseTerrainY[i] = terrainPos.getY(i);
+    }
+
+    const terrainMat = new THREE.MeshBasicMaterial({
+      color: gridColor,
+      wireframe: true,
+      transparent: true,
+      opacity: isLight ? 0.1 : 0.11
+    });
+    const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+    terrain.position.set(0, -6.2, -5);
+    scene.add(terrain);
+
+    const dustCount = 340;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos = new Float32Array(dustCount * 3);
+    const dustColors = new Float32Array(dustCount * 3);
+    const c1 = new THREE.Color(primaryColor);
+    const c2 = new THREE.Color(secondaryColor);
+    const c3 = new THREE.Color(isLight ? 0x475569 : 0xf8fafc);
+
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3] = (Math.random() - 0.5) * 44;
+      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 26;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 24 - 3;
+      const pick = i % 5 === 0 ? c3 : i % 2 === 0 ? c1 : c2;
+      dustColors[i * 3] = pick.r;
+      dustColors[i * 3 + 1] = pick.g;
+      dustColors[i * 3 + 2] = pick.b;
+    }
+
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute('color', new THREE.BufferAttribute(dustColors, 3));
+    const dustMat = new THREE.PointsMaterial({
+      size: 0.08,
+      vertexColors: true,
+      transparent: true,
+      opacity: isLight ? 0.5 : 0.65
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustPoints);
+
+    let targetMouseX = 0;
+    let targetMouseY = 0;
+    let currentMouseX = 0;
+    let currentMouseY = 0;
+    let scrollProgress = 0;
+
+    const handlePointerMove = (e) => {
+      targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
     };
-    window.addEventListener('mousemove', move);
-    return () => window.removeEventListener('mousemove', move);
-  }, []);
+
+    const handleScroll = (e) => {
+      const targetEl = e?.target;
+      if (targetEl && targetEl !== document && targetEl.scrollHeight > targetEl.clientHeight) {
+        const maxS = Math.max(1, targetEl.scrollHeight - targetEl.clientHeight);
+        scrollProgress = targetEl.scrollTop / maxS;
+        return;
+      }
+      const list = findScrollableElements(pageRef?.current);
+      if (list.length > 0) {
+        const el = list[0];
+        const maxS = Math.max(1, el.scrollHeight - el.clientHeight);
+        scrollProgress = el.scrollTop / maxS;
+      } else {
+        const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        scrollProgress = window.scrollY / maxS;
+      }
+    };
+
+    const handleResize = () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+    window.addEventListener('resize', handleResize);
+
+    let frameId;
+    const clock = new THREE.Clock();
+
+    const animate = () => {
+      frameId = requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      currentMouseX += (targetMouseX - currentMouseX) * 0.04;
+      currentMouseY += (targetMouseY - currentMouseY) * 0.04;
+
+      outerCore.rotation.y = t * 0.16 + currentMouseX * 0.35;
+      outerCore.rotation.x = t * 0.09 + currentMouseY * 0.25;
+      innerCore.rotation.y = -t * 0.28;
+      innerCore.rotation.z = t * 0.18;
+      nucleus.rotation.y = t * 0.5;
+      const pulse = 1 + Math.sin(t * 2.2) * 0.08;
+      nucleus.scale.set(pulse, pulse, pulse);
+
+      ring1.rotation.z = t * 0.25;
+      ring2.rotation.y = -t * 0.2;
+      satelliteGroup.rotation.y = t * 0.38;
+      satelliteGroup.rotation.z = Math.sin(t * 0.4) * 0.2;
+
+      coreGroup.position.y = 1.8 + Math.sin(t * 0.7) * 0.25 - scrollProgress * 2.8;
+      coreGroup.position.x = window.innerWidth < 768 ? 1.8 : 5.2 - scrollProgress * 1.4;
+
+      let edgeIndex = 0;
+      const maxDistSq = 28;
+      for (let i = 0; i < nodeCount; i++) {
+        const p = nodePositions[i];
+        const v = nodeVelocities[i];
+        p.add(v);
+        if (p.x > 16 || p.x < -16) v.x *= -1;
+        if (p.y > 9 || p.y < -9) v.y *= -1;
+        if (p.z > 3 || p.z < -11) v.z *= -1;
+
+        nodePosArr[i * 3] = p.x;
+        nodePosArr[i * 3 + 1] = p.y;
+        nodePosArr[i * 3 + 2] = p.z;
+
+        for (let j = i + 1; j < nodeCount; j++) {
+          const p2 = nodePositions[j];
+          const dx = p.x - p2.x;
+          const dy = p.y - p2.y;
+          const dz = p.z - p2.z;
+          if (dx * dx + dy * dy + dz * dz < maxDistSq) {
+            edgePosArr[edgeIndex++] = p.x;
+            edgePosArr[edgeIndex++] = p.y;
+            edgePosArr[edgeIndex++] = p.z;
+            edgePosArr[edgeIndex++] = p2.x;
+            edgePosArr[edgeIndex++] = p2.y;
+            edgePosArr[edgeIndex++] = p2.z;
+          }
+        }
+      }
+      nodeGeo.attributes.position.needsUpdate = true;
+      edgeGeo.setDrawRange(0, edgeIndex / 3);
+      edgeGeo.attributes.position.needsUpdate = true;
+
+      for (let i = 0; i < terrainPos.count; i++) {
+        const x = terrainPos.getX(i);
+        const z = terrainPos.getZ(i);
+        terrainPos.setY(i, baseTerrainY[i] + Math.sin(x * 0.28 + t * 0.9) * Math.cos(z * 0.28 + t * 0.7) * 0.65);
+      }
+      terrainPos.needsUpdate = true;
+
+      dustPoints.rotation.y = t * 0.02 + currentMouseX * 0.06;
+      dustPoints.rotation.x = currentMouseY * 0.04;
+
+      camera.position.x += (currentMouseX * 1.15 - camera.position.x) * 0.05;
+      camera.position.y += (1.2 - currentMouseY * 0.75 - scrollProgress * 1.8 - camera.position.y) * 0.05;
+      camera.lookAt(0, -scrollProgress * 1.2, -2);
+
+      renderer.render(scene, camera);
+    };
+
+    animate();
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('scroll', handleScroll);
+      document.removeEventListener('scroll', handleScroll, { capture: true });
+      window.removeEventListener('resize', handleResize);
+      if (renderer.domElement && container.contains(renderer.domElement)) {
+        container.removeChild(renderer.domElement);
+      }
+      [
+        outerGeo, outerWire, outerMat, innerGeo, innerWire, innerMat,
+        nucleusGeo, nucleusMat, ring1Geo, ring1Mat, ring2Geo, ring2Mat,
+        satGeo, satMatCyan, satMatIndigo, nodeGeo, nodeMat, edgeGeo,
+        edgeMat, terrainGeo, terrainMat, dustGeo, dustMat
+      ].forEach((item) => item?.dispose?.());
+      renderer.dispose();
+    };
+  }, [isLight, pageRef]);
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-[9999]">
-      <AnimatePresence>
-        {history.map((point, i) => (
-          <motion.div
-            key={point.id}
-            initial={{ opacity: 1, scale: 1 }}
-            animate={{ opacity: 0, scale: 0 }}
-            exit={{ opacity: 0 }}
-            className="absolute text-cyan-400 blur-[1px]"
-            style={{ left: point.x, top: point.y, opacity: (15 - i) / 15, filter: `hue-rotate(${i * 5}deg)` }}
-          >
-            <Sparkles size={12 - i / 1.5} fill="currentColor" />
-          </motion.div>
-        ))}
-      </AnimatePresence>
-  </div>
+    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+      <div ref={containerRef} className="absolute inset-0" />
+      <motion.div
+        animate={{ scale: [1, 1.12, 1], opacity: [0.35, 0.6, 0.35], x: [0, 30, 0] }}
+        transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+        className={`absolute top-0 left-1/4 w-[520px] h-[520px] blur-[130px] rounded-full ${
+          isLight ? 'bg-sky-400/15' : 'bg-cyan-500/5'
+        }`}
+      />
+      <motion.div
+        animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0.6, 0.35], x: [0, -30, 0] }}
+        transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut' }}
+        className={`absolute bottom-0 right-1/4 w-[520px] h-[520px] blur-[130px] rounded-full ${
+          isLight ? 'bg-indigo-400/15' : 'bg-indigo-500/5'
+        }`}
+      />
+      <div
+        className={`absolute inset-0 bg-gradient-to-b ${
+          isLight
+            ? 'from-[#e2e8f0]/35 via-[#f1f5f9]/55 to-[#e2e8f0]/90'
+            : 'from-[#030306]/35 via-[#030306]/55 to-[#030306]/92'
+        }`}
+      />
+      {!isLight && (
+        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 brightness-50 contrast-150 mix-blend-overlay" />
+      )}
+    </div>
   );
 };
 
-// --- 3. MAIN PAGE CONTENT ---
-const LandingPage = () => {
-  const [time, setTime] = useState(new Date().toLocaleTimeString());
+/* ============================================================================
+   CURSOR SPOTLIGHT INTERACTIVE CARD
+   ============================================================================ */
+const SpotlightCard = ({ children, className = '', glowColor = 'rgba(34, 211, 238, 0.14)' }) => {
+  const cardRef = useRef(null);
+  const [spot, setSpot] = useState({ x: 0, y: 0, active: false });
 
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date().toLocaleTimeString()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const container = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.2, delayChildren: 0.3 } }
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: "easeOut" } }
+  const handleMove = (e) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    setSpot({ x: e.clientX - rect.left, y: e.clientY - rect.top, active: true });
   };
 
   return (
-    <div className="relative min-h-screen text-slate-100 selection:bg-cyan-500/30 overflow-x-hidden font-sans bg-[#020204]">
-      <Deep3DBackground />
-      <StarTrailCursor />
+    <div
+      ref={cardRef}
+      onMouseMove={handleMove}
+      onMouseLeave={() => setSpot((s) => ({ ...s, active: false }))}
+      className={`relative overflow-hidden ${className}`}
+    >
+      <div
+        className="pointer-events-none absolute -inset-px transition-opacity duration-300"
+        style={{
+          opacity: spot.active ? 1 : 0,
+          background: `radial-gradient(280px circle at ${spot.x}px ${spot.y}px, ${glowColor}, transparent 75%)`
+        }}
+      />
+      {children}
+    </div>
+  );
+};
 
-      {/* Hero Section */}
-      <section className="relative z-10 pt-40 pb-20 px-10 max-w-7xl mx-auto">
-        <motion.div 
-          variants={container} initial="hidden" animate="visible"
-          className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center"
-        >
-          <div>
-             <motion.h2 variants={item} className="text-7xl md:text-[110px] font-black tracking-tighter leading-[0.85] mb-10 logo-font">
-               MEDHA<br/>
-               <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-400 italic">
-                  VERSE.
-               </span>
-             </motion.h2>
+/* ============================================================================
+   MAIN LANDING PAGE COMPONENT
+   ============================================================================ */
+const LandingPage = () => {
+  const isLight = useIsLightTheme();
+  const pageRef = useRef(null);
+  const activeScrollElRef = useRef(null);
 
-             <motion.p variants={item} className="text-slate-400 text-lg font-light leading-relaxed max-w-xl mb-12 border-l-2 border-red-600 pl-6 nav-font uppercase tracking-tight">
-               The ultimate AI-augmented coding universe. Build, debug, and deploy with a synaptic neural engine designed to evolve with your logic.
-             </motion.p>
+  const [openFaq, setOpenFaq] = useState(0);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [scrollRatio, setScrollRatio] = useState(0);
 
-             <motion.div variants={item} className="flex gap-4">
-                <NavLink to="/login">
-                    <button className="group relative px-10 py-5 bg-white text-black font-black uppercase tracking-[0.2em] text-[10px] overflow-hidden transition-all rounded-2xl">
-                        <span className="relative z-10">Start Coding</span>
-                        <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 to-cyan-500 translate-y-full group-hover:translate-y-0 transition-transform" />
-                    </button>
+  const t = useMemo(() => ({
+    page: isLight ? 'bg-[#f1f5f9] text-[#334155]' : 'bg-[#030306] text-slate-300',
+    heading: isLight ? 'text-[#0f172a]' : 'text-white',
+    muted: isLight ? 'text-[#475569]' : 'text-slate-400',
+    subtle: isLight ? 'text-[#64748b]' : 'text-white/45',
+    faint: isLight ? 'text-[#94a3b8]' : 'text-white/25',
+    border: isLight ? 'border-slate-300/70' : 'border-white/10',
+    borderSoft: isLight ? 'border-slate-200' : 'border-white/5',
+    card: isLight
+      ? 'bg-white/90 backdrop-blur-xl border-slate-200/90 shadow-sm hover:shadow-md'
+      : 'bg-black/55 backdrop-blur-xl border-white/10',
+    primaryBtn: isLight
+      ? 'bg-[#0f172a] text-[#ffffff] hover:bg-cyan-700 shadow-md'
+      : 'bg-white text-black hover:bg-cyan-400 shadow-[0_0_24px_rgba(34,211,238,0.25)]',
+    secondaryBtn: isLight
+      ? 'bg-white/95 border-slate-300 text-[#0f172a] hover:border-cyan-600 hover:bg-cyan-50 shadow-sm'
+      : 'bg-white/[0.04] border-white/10 text-white hover:border-cyan-500/40 hover:bg-cyan-500/10',
+    pillBg: isLight ? 'bg-[#f8fafc] border-slate-200 text-[#334155]' : 'bg-white/5 border-white/10 text-slate-300',
+    footer: isLight ? 'bg-white/90 border-slate-200' : 'bg-[#020204]/92 border-white/5',
+    accentText: isLight ? 'text-cyan-700' : 'text-cyan-400',
+    indigoText: isLight ? 'text-indigo-700' : 'text-indigo-400',
+    amberText: isLight ? 'text-amber-700' : 'text-amber-400',
+    emeraldText: isLight ? 'text-emerald-700' : 'text-emerald-400',
+    roseText: isLight ? 'text-rose-600' : 'text-rose-400',
+    hoverLink: isLight ? 'hover:text-cyan-700' : 'hover:text-cyan-400',
+    hoverCardBorder: isLight ? 'hover:border-cyan-500/60' : 'hover:border-cyan-500/35',
+    hoverTitle: isLight ? 'group-hover:text-cyan-700' : 'group-hover:text-cyan-300'
+  }), [isLight]);
+
+  useEffect(() => {
+    const checkAllScrollers = (eventTarget) => {
+      let bestTop = 0;
+      let bestMax = 1;
+
+      const consider = (el) => {
+        if (!el || el === document || el === window) return;
+        const top = el.scrollTop || 0;
+        const max = Math.max(1, (el.scrollHeight || 0) - (el.clientHeight || 0));
+        if (top > bestTop) {
+          bestTop = top;
+          bestMax = max;
+          activeScrollElRef.current = el;
+        }
+      };
+
+      if (eventTarget && eventTarget !== document && eventTarget !== window) {
+        consider(eventTarget);
+      }
+
+      findScrollableElements(pageRef.current).forEach(consider);
+
+      const winTop = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+      if (winTop > bestTop) {
+        bestTop = winTop;
+        bestMax = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      }
+
+      setShowScrollTop(bestTop > 120);
+      setScrollRatio(Math.min(1, Math.max(0, bestTop / bestMax)));
+    };
+
+    const handleScroll = (e) => checkAllScrollers(e?.target);
+
+    checkAllScrollers();
+    document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    return () => {
+      document.removeEventListener('scroll', handleScroll, { capture: true });
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
+
+  const scrollToTop = useCallback(() => {
+    const targets = [
+      activeScrollElRef.current,
+      ...findScrollableElements(pageRef.current),
+      document.scrollingElement,
+      document.documentElement,
+      document.body
+    ].filter(Boolean);
+
+    targets.forEach((el) => {
+      try {
+        el.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch {
+        el.scrollTop = 0;
+      }
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  return (
+    <div
+      ref={pageRef}
+      className={`nav-font min-h-screen transition-colors duration-300 selection:bg-cyan-500 selection:text-black overflow-x-hidden ${t.page}`}
+    >
+
+      {/* --- TOP SCROLL PROGRESS LINE --- */}
+      {typeof document !== 'undefined' && createPortal(
+        <aside
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '2.5px',
+            zIndex: 9998,
+            pointerEvents: 'none',
+            transform: `scaleX(${scrollRatio})`,
+            transformOrigin: 'left center'
+          }}
+          className="bg-gradient-to-r from-cyan-500 via-indigo-500 to-amber-500 transition-transform duration-100"
+        />,
+        document.body
+      )}
+
+      {/* --- 3D INTERACTIVE BACKGROUND --- */}
+      <CodingUniverse3D isLight={isLight} pageRef={pageRef} />
+
+      <motion.div
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="relative z-10 max-w-7xl mx-auto pt-28 sm:pt-32 pb-24 px-6 lg:px-12"
+      >
+
+        {/* ================================================================
+            1. HERO SECTION
+           ================================================================ */}
+        <motion.section variants={sectionVariants} className={`py-6 pb-12 border-b ${t.border}`}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            {/* Left Hero Column */}
+            <div className="lg:col-span-7 space-y-6">
+              
+
+              <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight logo-font leading-[1.05] ${t.heading}`}>
+                Master Code.{' '}
+                <span className={`bg-gradient-to-r bg-clip-text text-transparent block sm:inline ${
+                  isLight
+                    ? 'from-cyan-700 via-slate-900 to-indigo-700'
+                    : 'from-cyan-300 via-white to-indigo-300'
+                }`}>
+                  Win Contests.
+                </span>
+              </h1>
+
+              <p className={`text-sm sm:text-base max-w-2xl leading-relaxed ${t.muted}`}>
+                A modern coding platform to practice Data Structures &amp; Algorithms visually, test your speed in live contests, collaborate in hackathons, and prepare for software engineering interviews.
+              </p>
+
+              {/* Hero CTAs */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <NavLink
+                  to="/signup"
+                  className={`group px-6 py-3.5 rounded-xl font-black uppercase text-xs tracking-widest transition-all flex items-center gap-2 active:scale-95 ${t.primaryBtn}`}
+                >
+                  <Zap size={15} /> Create Free Account <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                 </NavLink>
-                <NavLink to="/discuss">
-                    <button className="px-10 py-5 border border-white/10 text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-2xl hover:bg-white/5 transition-all">
-                        Documentation
-                    </button>
+                <NavLink
+                  to="/practice"
+                  className={`px-5 py-3.5 rounded-xl border font-bold uppercase text-xs tracking-widest transition-all flex items-center gap-2 backdrop-blur-md ${t.secondaryBtn}`}
+                >
+                  <Code2 size={15} className={t.accentText} /> Browse Problems
                 </NavLink>
-             </motion.div>
+                <NavLink
+                  to="/contest"
+                  className={`px-5 py-3.5 rounded-xl border font-bold uppercase text-xs tracking-widest transition-all flex items-center gap-2 backdrop-blur-md ${t.secondaryBtn}`}
+                >
+                  <Trophy size={15} className={t.amberText} /> Contests
+                </NavLink>
+              </div>
+            </div>
+
+            {/* Right Hero Column: Open Animated Image Stage */}
+            <div className="lg:col-span-5">
+              <LandingHeroVisual isLight={isLight} t={t} />
+            </div>
           </div>
 
-          <motion.div variants={container} className="hidden lg:grid grid-cols-2 gap-4 relative">
-              <div className="absolute inset-0 bg-cyan-500/5 blur-3xl rounded-full" />
-              <MiniHUDStat variants={item} label="ACTIVE CODERS" value="42,801" color="text-cyan-400" sub="MV_CORE_v2" />
-              <MiniHUDStat variants={item} label="AI ACCURACY" value="99.98%" color="text-red-500" sub="SYNAPSE_v4" />
-              <MiniHUDStat variants={item} label="SYSTEM TIME" value={time} color="text-indigo-400" sub="LOCAL_RELAY" />
-              <MiniHUDStat variants={item} label="LINES GENERATED" value="8.4M+" color="text-cyan-400" sub="DATA_MESH" />
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* Feature Section */}
-      <motion.section 
-        variants={container}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, margin: "-100px" }}
-        className="relative z-10 py-40 px-10 max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8"
-      >
-        <ModernCard variants={item} icon={<Bot className="text-cyan-500" />} title="Medha AI Helper" tag="INTELLIGENCE" desc="Context-aware neural suggestions that understand your codebase better than you do." />
-        <ModernCard variants={item} icon={<Terminal className="text-red-500" />} title="Cloud Runtime" tag="EXECUTION" desc="High-performance sandbox environments capable of compiling complex logic in milliseconds." />
-        <ModernCard variants={item} icon={<Globe className="text-indigo-400" />} tag="COLLABORATION" title="Global Mesh" desc="Synchronous pair-programming across distributed nodes with zero-latency synchronization." />
-      </motion.section>
-
-      {/* --- DETAILED MISSION CONTROL FOOTER --- */}
-      <footer className="relative z-10 bg-[#020204] border-t border-white/5 pt-15 px-6 lg:px-12 overflow-hidden">
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-96 bg-indigo-500/5 blur-[120px] pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16 mb-20">
-            
-            {/* COLUMN 1: BRAND */}
-            <div className="space-y-8">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center">
-                  <BrainCircuit className="text-cyan-400" size={24} />
+          {/* 4-Card Platform Highlights Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
+            <motion.div whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
+              <SpotlightCard
+                glowColor="rgba(34, 211, 238, 0.16)"
+                className={`p-4 rounded-2xl border flex items-center gap-3.5 hover:border-cyan-500/40 transition-colors ${t.card}`}
+              >
+                <div className={`p-2.5 rounded-xl border ${
+                  isLight ? 'bg-sky-50 border-sky-200 text-cyan-700' : 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400'
+                }`}>
+                  <Code2 size={20} />
                 </div>
                 <div>
-                  <h2 className="font-black text-white uppercase tracking-tighter text-2xl leading-none">Medhaverse</h2>
-                  <p className="text-[8px] font-black text-white/20 uppercase tracking-[0.4em] mt-1">Coding Platform</p>
+                  <span className={`text-[9px] font-mono uppercase tracking-widest block ${t.subtle}`}>Problem Set</span>
+                  <span className={`text-lg font-black font-mono ${t.heading}`}>DSA Topics</span>
+                  <span className={`text-[9px] font-mono block ${t.accentText}`}>Easy to Hard</span>
                 </div>
+              </SpotlightCard>
+            </motion.div>
+
+            <motion.div whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
+              <SpotlightCard
+                glowColor="rgba(99, 102, 241, 0.16)"
+                className={`p-4 rounded-2xl border flex items-center gap-3.5 hover:border-indigo-500/40 transition-colors ${t.card}`}
+              >
+                <div className={`p-2.5 rounded-xl border ${
+                  isLight ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'
+                }`}>
+                  <Terminal size={20} />
+                </div>
+                <div>
+                  <span className={`text-[9px] font-mono uppercase tracking-widest block ${t.subtle}`}>Online Editor</span>
+                  <span className={`text-lg font-black font-mono ${t.heading}`}>Multi-Lang</span>
+                  <span className={`text-[9px] font-mono block ${t.indigoText}`}>C++, Python, JS, Java</span>
+                </div>
+              </SpotlightCard>
+            </motion.div>
+
+            <motion.div whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
+              <SpotlightCard
+                glowColor="rgba(245, 158, 11, 0.16)"
+                className={`p-4 rounded-2xl border flex items-center gap-3.5 hover:border-amber-500/40 transition-colors ${t.card}`}
+              >
+                <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                  <Trophy size={20} />
+                </div>
+                <div>
+                  <span className={`text-[9px] font-mono uppercase tracking-widest block ${t.subtle}`}>Competitions</span>
+                  <span className={`text-lg font-black font-mono ${t.heading}`}>Live Contests</span>
+                  <span className={`text-[9px] font-mono block ${t.amberText}`}>Ranked Scoreboards</span>
+                </div>
+              </SpotlightCard>
+            </motion.div>
+
+            <motion.div whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
+              <SpotlightCard
+                glowColor="rgba(16, 185, 129, 0.16)"
+                className={`p-4 rounded-2xl border flex items-center gap-3.5 hover:border-emerald-500/40 transition-colors ${t.card}`}
+              >
+                <div className={`p-2.5 rounded-xl border ${
+                  isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                }`}>
+                  <Rocket size={20} />
+                </div>
+                <div>
+                  <span className={`text-[9px] font-mono uppercase tracking-widest block ${t.subtle}`}>Team Events</span>
+                  <span className={`text-lg font-black font-mono ${t.heading}`}>Hackathons</span>
+                  <span className={`text-[9px] font-mono block ${t.emeraldText}`}>Build &amp; Ship Together</span>
+                </div>
+              </SpotlightCard>
+            </motion.div>
+          </div>
+        </motion.section>
+
+        {/* ================================================================
+            2. LANGUAGES & TOPICS MARQUEE
+           ================================================================ */}
+        <div className={`py-5 border-b overflow-hidden relative ${t.borderSoft}`}>
+          <div className={`pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r to-transparent z-10 ${
+            isLight ? 'from-[#f1f5f9]' : 'from-[#030306]'
+          }`} />
+          <div className={`pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l to-transparent z-10 ${
+            isLight ? 'from-[#f1f5f9]' : 'from-[#030306]'
+          }`} />
+          <motion.div
+            animate={{ x: ['0%', '-50%'] }}
+            transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
+            className="flex items-center gap-4 w-max"
+          >
+            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+              <span
+                key={idx}
+                className={`text-[10px] font-mono uppercase tracking-widest px-3.5 py-1.5 rounded-full border flex items-center gap-2 whitespace-nowrap ${t.pillBg}`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-500/80" />
+                {item}
+              </span>
+            ))}
+          </motion.div>
+        </div>
+
+        {/* ================================================================
+            3. EVERYTHING YOU NEED TO PREPARE (CORE FEATURES)
+           ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ type: 'spring', stiffness: 105, damping: 18 }}
+          className="py-12"
+        >
+          <div className="mb-8">
+            <span className={`text-[10px] font-mono uppercase tracking-widest font-bold block mb-1 ${t.accentText}`}>
+              Features
+            </span>
+            <h2 className={`text-3xl font-black uppercase italic tracking-tight logo-font ${t.heading}`}>
+              Everything You Need to Prepare
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <FeatureModule
+              to="/practice"
+              icon={<Code2 size={22} />}
+              badge="Code Editor"
+              title="Online Code Editor"
+              desc="Write, run, and test code in multiple languages with instant pass/fail results and runtime details."
+              accent="text-cyan-600 border-cyan-500/20 bg-cyan-500/10"
+              glow="rgba(34, 211, 238, 0.14)"
+              t={t}
+            />
+            <FeatureModule
+              to="/contest"
+              icon={<Trophy size={22} />}
+              badge="Contests"
+              title="Weekly Contests"
+              desc="Test your speed and accuracy against other programmers in timed contests with live rankings."
+              accent="text-rose-600 border-rose-500/20 bg-rose-500/10"
+              glow="rgba(244, 63, 94, 0.14)"
+              t={t}
+            />
+            <FeatureModule
+              to="/hackathon"
+              icon={<Rocket size={22} />}
+              badge="Hackathons"
+              title="Team Hackathons"
+              desc="Join teams, build real projects before the deadline, and showcase your work in coding events."
+              accent="text-indigo-600 border-indigo-500/20 bg-indigo-500/10"
+              glow="rgba(99, 102, 241, 0.16)"
+              t={t}
+            />
+            <FeatureModule
+              to="/practice"
+              icon={<Layers size={22} />}
+              badge="Study Plans"
+              title="Topic Roadmaps"
+              desc="Practice Arrays, Trees, Graphs, and Dynamic Programming step-by-step with saved progress."
+              accent="text-emerald-600 border-emerald-500/20 bg-emerald-500/10"
+              glow="rgba(16, 185, 129, 0.14)"
+              t={t}
+            />
+            <FeatureModule
+              to="/leaderboard"
+              icon={<BarChart3 size={22} />}
+              badge="Rankings"
+              title="Global Leaderboard"
+              desc="Track your total points, daily streaks, and rank compared to coders around the world."
+              accent="text-amber-600 border-amber-500/20 bg-amber-500/10"
+              glow="rgba(245, 158, 11, 0.14)"
+              t={t}
+            />
+            <FeatureModule
+              to="/discuss"
+              icon={<BookOpen size={22} />}
+              badge="Community"
+              title="Discuss & Solutions"
+              desc="Read step-by-step explanations, time complexity tips, and interview guides shared by peers."
+              accent="text-sky-600 border-sky-500/20 bg-sky-500/10"
+              glow="rgba(56, 189, 248, 0.14)"
+              t={t}
+            />
+          </div>
+        </motion.section>
+
+        {/* ================================================================
+            4. STUDY PLANS PREVIEW
+           ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ type: 'spring', stiffness: 105, damping: 18 }}
+          className="py-10"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <span className={`text-[10px] font-mono uppercase tracking-widest font-bold block mb-1 ${t.accentText}`}>
+                Study Plans
+              </span>
+              <h2 className={`text-3xl font-black uppercase italic tracking-tight logo-font ${t.heading}`}>
+                Structured DSA Tracks
+              </h2>
+            </div>
+            <NavLink to="/practice" className={`text-xs font-bold transition-colors flex items-center gap-1.5 group ${t.subtle} ${t.hoverLink}`}>
+              Explore All Tracks <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
+            </NavLink>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {STUDY_TRACKS_PREVIEW.map((track, i) => (
+              <NavLink to="/practice" key={track.title} className="block">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ delay: i * 0.08, type: 'spring', stiffness: 130, damping: 18 }}
+                  whileHover={{ y: -6 }}
+                  className="h-full"
+                >
+                  <SpotlightCard className={`h-full p-6 rounded-3xl border transition-colors flex flex-col justify-between group ${t.card} ${t.hoverCardBorder}`}>
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className={`text-[9px] font-mono uppercase tracking-widest px-2 py-0.5 rounded border ${t.pillBg}`}>
+                          {track.count}
+                        </span>
+                        <ArrowUpRight size={14} className={`${t.faint} group-hover:text-cyan-600 transition-colors`} />
+                      </div>
+                      <h4 className={`text-base font-bold transition-colors mb-2 ${t.heading} ${t.hoverTitle}`}>
+                        {track.title}
+                      </h4>
+                      <p className={`text-xs leading-relaxed mb-5 ${t.muted}`}>{track.desc}</p>
+                    </div>
+                    <div className={`h-1.5 w-full rounded-full bg-gradient-to-r ${track.color} opacity-80`} />
+                  </SpotlightCard>
+                </motion.div>
+              </NavLink>
+            ))}
+          </div>
+        </motion.section>
+
+        {/* ================================================================
+            5. HOW IT WORKS (4 SIMPLE STEPS)
+           ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ type: 'spring', stiffness: 105, damping: 18 }}
+          className="py-12"
+        >
+          <div className="mb-8">
+            <span className={`text-[10px] font-mono uppercase tracking-widest font-bold block mb-1 ${t.emeraldText}`}>
+              Getting Started
+            </span>
+            <h2 className={`text-3xl font-black uppercase italic tracking-tight logo-font ${t.heading}`}>
+              How It Works
+            </h2>
+          </div>
+
+          <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="hidden lg:block pointer-events-none absolute top-11 left-12 right-12 h-[1px] bg-gradient-to-r from-cyan-500/30 via-indigo-500/30 to-emerald-500/30 z-0" />
+            {[
+              { step: '01', title: 'Create Account', desc: 'Sign up free in seconds and pick a topic or study track.', icon: <Compass size={18} /> },
+              { step: '02', title: 'Write & Test Code', desc: 'Solve in the online editor and verify against test cases.', icon: <Terminal size={18} /> },
+              { step: '03', title: 'Join Contests', desc: 'Compete in live coding contests and team hackathons.', icon: <Zap size={18} /> },
+              { step: '04', title: 'Track Progress', desc: 'Earn points, maintain your streak, and climb the ranks.', icon: <Trophy size={18} /> }
+            ].map((item, idx) => (
+              <motion.div
+                key={item.step}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.08 }}
+                className={`relative z-10 p-6 rounded-3xl border group transition-colors ${t.card} ${t.hoverCardBorder}`}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <span className={`text-xs font-mono font-black px-2.5 py-1 rounded-lg border ${
+                    isLight ? 'bg-sky-50 border-sky-200 text-cyan-700' : 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400'
+                  }`}>
+                    STEP {item.step}
+                  </span>
+                  <span className={`${t.faint} group-hover:text-cyan-600 transition-colors`}>{item.icon}</span>
+                </div>
+                <h4 className={`text-base font-bold mb-2 logo-font ${t.heading}`}>{item.title}</h4>
+                <p className={`text-xs leading-relaxed ${t.muted}`}>{item.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </motion.section>
+
+        {/* ================================================================
+            6. QUICK EXPLORE CARDS
+           ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ type: 'spring', stiffness: 105, damping: 18 }}
+          className="py-10 grid grid-cols-1 md:grid-cols-3 gap-6"
+        >
+          <RouteCard
+            to="/practice"
+            icon={<Terminal />}
+            title="Problems"
+            desc="Browse and solve coding questions sorted by topic and difficulty."
+            color={t.accentText}
+            glow="rgba(34, 211, 238, 0.14)"
+            index={0}
+            t={t}
+          />
+          <RouteCard
+            to="/leaderboard"
+            icon={<Globe />}
+            title="Leaderboard"
+            desc="See top-ranked coders and compare your score worldwide."
+            color={t.indigoText}
+            glow="rgba(99, 102, 241, 0.15)"
+            index={1}
+            t={t}
+          />
+          <RouteCard
+            to="/discuss"
+            icon={<MessageSquare />}
+            title="Discuss"
+            desc="Read community solutions, tips, and interview experiences."
+            color={t.amberText}
+            glow="rgba(245, 158, 11, 0.14)"
+            index={2}
+            t={t}
+          />
+        </motion.section>
+
+        {/* ================================================================
+            7. FAQ SECTION
+           ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ type: 'spring', stiffness: 105, damping: 18 }}
+          className="py-12"
+        >
+          <div className="mb-8">
+            <span className={`text-[10px] font-mono uppercase tracking-widest font-bold block mb-1 ${t.amberText}`}>
+              Help &amp; FAQ
+            </span>
+            <h2 className={`text-3xl font-black uppercase italic tracking-tight logo-font ${t.heading}`}>
+              Frequently Asked Questions
+            </h2>
+          </div>
+
+          <div className="space-y-3 max-w-4xl">
+            {FAQS.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={idx}
+                  className={`rounded-2xl border overflow-hidden transition-colors ${t.card}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                    className="w-full px-6 py-4 flex items-center justify-between text-left gap-4 cursor-pointer"
+                  >
+                    <span className={`text-sm font-bold ${t.heading}`}>{faq.q}</span>
+                    <ChevronDown
+                      size={16}
+                      className={`shrink-0 transition-transform duration-300 ${t.accentText} ${isOpen ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.25 }}
+                        className="overflow-hidden"
+                      >
+                        <div className={`px-6 pb-5 text-xs leading-relaxed border-t pt-3 ${t.muted} ${t.borderSoft}`}>
+                          {faq.a}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </motion.section>
+
+        {/* ================================================================
+            8. FINAL CALL-TO-ACTION BANNER
+           ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          className="pt-8"
+        >
+          <div className={`relative overflow-hidden rounded-3xl border backdrop-blur-2xl p-8 sm:p-12 text-center ${
+            isLight
+              ? 'border-sky-200 bg-gradient-to-br from-sky-50 via-white to-indigo-50 shadow-lg'
+              : 'border-cyan-500/25 bg-gradient-to-br from-cyan-950/35 via-black/75 to-indigo-950/35'
+          }`}>
+            <span className={`text-[10px] font-mono uppercase tracking-[0.35em] block mb-3 ${t.accentText}`}>
+              Start Today
+            </span>
+            <h2 className={`text-3xl sm:text-4xl font-black uppercase tracking-tight logo-font max-w-2xl mx-auto ${t.heading}`}>
+              Ready to Level Up Your Coding Skills?
+            </h2>
+            <p className={`text-xs sm:text-sm max-w-xl mx-auto mt-3 mb-7 ${t.muted}`}>
+              Create your free account, start solving coding problems, and join weekly contests on Medhaverse.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <NavLink
+                to="/signup"
+                className={`px-7 py-3.5 rounded-xl font-black uppercase text-xs tracking-widest transition-all flex items-center gap-2 ${t.primaryBtn}`}
+              >
+                Create Free Account <ArrowRight size={14} />
+              </NavLink>
+              <NavLink
+                to="/practice"
+                className={`px-6 py-3.5 rounded-xl border font-bold uppercase text-xs tracking-widest transition-all flex items-center gap-2 ${t.secondaryBtn}`}
+              >
+                <Code2 size={14} className={t.accentText} /> Practice Problems
+              </NavLink>
+              <NavLink
+                to="/login"
+                className={`px-6 py-3.5 rounded-xl border font-bold uppercase text-xs tracking-widest transition-all flex items-center gap-2 ${t.secondaryBtn}`}
+              >
+                Sign In
+              </NavLink>
+            </div>
+          </div>
+        </motion.section>
+
+      </motion.div>
+
+      {/* ================================================================
+          FLOATING CENTERED SCROLL-TO-TOP BUTTON
+         ================================================================ */}
+      {typeof document !== 'undefined' && createPortal(
+        <aside
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 99999,
+            pointerEvents: showScrollTop ? 'auto' : 'none'
+          }}
+        >
+          <AnimatePresence>
+            {showScrollTop && (
+              <motion.button
+                type="button"
+                aria-label="Scroll to top"
+                title="Back to top"
+                initial={{ opacity: 0, y: 20, scale: 0.85 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 20, scale: 0.85 }}
+                whileHover={{ y: -3, scale: 1.08 }}
+                whileTap={{ scale: 0.94 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+                onClick={scrollToTop}
+                className={`w-12 h-12 rounded-full border backdrop-blur-xl flex items-center justify-center cursor-pointer transition-colors ${
+                  isLight
+                    ? 'bg-[#0f172a] border-slate-300 text-[#ffffff] shadow-xl hover:bg-cyan-700 hover:border-cyan-700'
+                    : 'bg-[#090d16]/90 border-cyan-500/50 text-cyan-400 shadow-[0_0_24px_rgba(34,211,238,0.3)] hover:bg-cyan-400 hover:text-black'
+                }`}
+              >
+                <ArrowUp size={20} strokeWidth={2.5} />
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </aside>,
+        document.body
+      )}
+
+      {/* ================================================================
+          SITE FOOTER
+         ================================================================ */}
+      <footer className={`relative z-10 backdrop-blur-xl border-t pt-16 pb-12 px-6 lg:px-12 overflow-hidden ${t.footer}`}>
+        <div className="max-w-7xl mx-auto relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-16 mb-14">
+
+            {/* COLUMN 1: BRAND */}
+            <div className="space-y-5">
+              <div>
+                <h2 className={`font-black uppercase tracking-tighter text-2xl leading-none logo-font ${t.heading}`}>Medhaverse</h2>
+                <p className={`text-[8px] font-black uppercase tracking-[0.4em] mt-1 ${t.faint}`}>Coding Platform</p>
               </div>
-              <p className="text-[9px] font-black text-cyan-500/40 uppercase tracking-[0.2em] italic mt-4 border-l border-cyan-500/20 pl-4">
-                "Where the precision of silicon meets the ambition of the architect."
+              <p className={`text-xs leading-relaxed font-light ${t.muted}`}>
+                Empowering developers to practice algorithms, compete in contests, and grow their problem-solving skills.
               </p>
             </div>
 
-            {/* COLUMN 2: ARENAS */}
-            <div className="space-y-8">
-              <h4 className="text-[10px] font-black text-white uppercase tracking-[0.4em] border-l-2 border-cyan-500 pl-4">Sector: Arenas</h4>
-              <ul className="space-y-4">
-                <FooterLink label="Practice Terminal" to="/practice" />
-                <FooterLink label="Live Contests" to="/contest" />
-                <FooterLink label="Hackathon Missions" to="/hackathon" />
-                <FooterLink label="Global Standings" to="/leaderboard" />
+            {/* COLUMN 2: EXPLORE */}
+            <div className="space-y-5">
+              <h4 className={`text-[10px] font-black uppercase tracking-[0.3em] border-l-2 border-cyan-500 pl-4 ${t.heading}`}>Explore</h4>
+              <ul className="space-y-3">
+                <FooterLink label="Problems" to="/practice" t={t} />
+                <FooterLink label="Contests" to="/contest" t={t} />
+                <FooterLink label="Hackathons" to="/hackathon" t={t} />
+                <FooterLink label="Leaderboard" to="/leaderboard" t={t} />
               </ul>
             </div>
 
-            {/* COLUMN 3: RESOURCES */}
-            <div className="space-y-8">
-              <h4 className="text-[10px] font-black text-white uppercase tracking-[0.4em] border-l-2 border-indigo-500 pl-4">Sector: Resources</h4>
-              <ul className="space-y-4">
-                <FooterLink label="Documentation" to="/discuss" />
-                <FooterLink label="Neural Inbox" to="/notifications" />
-                <FooterLink label="API Status" to="/status" />
-                <FooterLink label="Editorial" to="/editorial" />
+            {/* COLUMN 3: COMMUNITY */}
+            <div className="space-y-5">
+              <h4 className={`text-[10px] font-black uppercase tracking-[0.3em] border-l-2 border-indigo-500 pl-4 ${t.heading}`}>Community</h4>
+              <ul className="space-y-3">
+                <FooterLink label="Discuss" to="/discuss" t={t} />
+                <FooterLink label="Create Account" to="/signup" t={t} />
+                <FooterLink label="Sign In" to="/login" t={t} />
               </ul>
             </div>
 
-            {/* COLUMN 4: PROTOCOLS */}
-            <div className="space-y-8">
-              <h4 className="text-[10px] font-black text-white uppercase tracking-[0.4em] border-l-2 border-rose-500 pl-4">Sector: Protocols</h4>
-              <ul className="space-y-4">
-                <FooterLink label="Terms of Service" to="/terms" />
-                <FooterLink label="Privacy Policy" to="/privacy" />
-                <FooterLink label="Security Shield" to="/security" />
-                <FooterLink label="Report Anomaly" to="/report" />
-              </ul>
+            {/* COLUMN 4: ACCOUNT */}
+            <div className="space-y-5">
+              <h4 className={`text-[10px] font-black uppercase tracking-[0.3em] border-l-2 border-rose-500 pl-4 ${t.heading}`}>Get Started</h4>
+              <p className={`text-xs leading-relaxed ${t.muted}`}>
+                Ready to solve your first challenge?
+              </p>
+              <NavLink
+                to="/signup"
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${t.primaryBtn}`}
+              >
+                Join Free <ArrowRight size={12} />
+              </NavLink>
             </div>
+          </div>
+
+          <div className={`pt-8 border-t flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] font-mono uppercase tracking-widest ${t.borderSoft} ${t.faint}`}>
+            <span>© {new Date().getFullYear()} Medhaverse</span>
+            <span>Practice · Compete · Grow</span>
           </div>
         </div>
       </footer>
@@ -246,45 +1403,76 @@ const LandingPage = () => {
   );
 };
 
-// --- SUB-COMPONENTS ---
-const MiniHUDStat = ({ label, value, color, sub, variants }) => (
-    <motion.div variants={variants} className="p-6 border border-white/10 bg-black/40 backdrop-blur-md relative overflow-hidden group">
-        <div className={`absolute top-0 left-0 w-1 h-full ${color.replace('text', 'bg')}`} />
-        <div className="text-[10px] font-mono text-slate-500 tracking-widest mb-2 uppercase">{label}</div>
-        <div className={`text-3xl font-black tracking-tighter ${color}`}>{value}</div>
-        <div className="absolute bottom-2 right-2 opacity-10 font-mono text-[8px]">{sub}</div>
+// --- SUB COMPONENTS ---
+
+const FeatureModule = ({ to, icon, badge, title, desc, accent, glow, t }) => (
+  <NavLink to={to}>
+    <motion.div whileHover={{ y: -5 }} transition={{ type: 'spring', stiffness: 250, damping: 20 }} className="h-full">
+      <SpotlightCard
+        glowColor={glow}
+        className={`group h-full p-6 rounded-3xl border transition-all flex flex-col justify-between ${t.card} ${t.hoverCardBorder}`}
+      >
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <div className={`p-2.5 rounded-xl border ${accent}`}>{icon}</div>
+            <span className={`text-[9px] font-mono uppercase tracking-widest px-2.5 py-1 rounded-full border ${t.pillBg}`}>
+              {badge}
+            </span>
+          </div>
+          <h3 className={`text-base font-bold transition-colors mb-2 logo-font ${t.heading} ${t.hoverTitle}`}>
+            {title}
+          </h3>
+          <p className={`text-xs leading-relaxed ${t.muted}`}>{desc}</p>
+        </div>
+        <div className={`mt-5 pt-3 border-t flex items-center justify-between text-[10px] font-mono uppercase tracking-widest transition-colors ${t.borderSoft} ${t.subtle} group-hover:text-cyan-600`}>
+          <span>Explore</span>
+          <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+        </div>
+      </SpotlightCard>
     </motion.div>
+  </NavLink>
 );
 
-const ModernCard = ({ icon, title, tag, desc, variants }) => (
-  <motion.div variants={variants} whileHover={{ y: -15, scale: 1.02 }} className="relative p-10 border border-white/10 bg-black/40 backdrop-blur-[20px] rounded-[35px] group overflow-hidden">
-    <div className="absolute top-0 right-0 w-12 h-12 border-t-2 border-r-2 border-red-500/20" />
-    <div className="absolute bottom-0 left-0 w-12 h-12 border-b-2 border-l-2 border-cyan-500/20" />
-    <div className="mb-8 p-4 bg-white/5 w-fit rounded-lg group-hover:bg-cyan-500/10 transition-colors">
-       {React.cloneElement(icon, { size: 32 })}
-    </div>
-    <span className="text-[10px] font-mono text-red-500 tracking-[0.4em] mb-4 block uppercase">{tag}</span>
-    <h3 className="text-3xl font-black tracking-tighter text-white mb-6 uppercase italic leading-none logo-font">{title}</h3>
-    <p className="text-slate-400 text-sm leading-relaxed mb-8 border-l-2 border-white/10 pl-4 nav-font">{desc}</p>
-    <button className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-cyan-400 group-hover:text-red-500 transition-all">
-       Initialize Session <Zap size={14} />
-    </button>
-  </motion.div>
+const RouteCard = ({ to, icon, title, desc, color, glow, index = 0, t }) => (
+  <NavLink to={to}>
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ delay: index * 0.1, type: 'spring', stiffness: 130, damping: 18 }}
+      whileHover={{ y: -6 }}
+      className="h-full"
+    >
+      <SpotlightCard
+        glowColor={glow}
+        className={`group h-full border p-8 rounded-3xl transition-all text-left flex flex-col justify-between ${t.card} ${t.hoverCardBorder}`}
+      >
+        <div>
+          <div className={`mb-5 ${color} transform group-hover:scale-110 group-hover:-rotate-3 transition-transform w-fit`}>
+            {React.cloneElement(icon, { size: 28 })}
+          </div>
+          <h3 className={`text-lg font-bold uppercase italic tracking-tight mb-2 logo-font transition-colors ${t.heading} ${t.hoverTitle}`}>
+            {title}
+          </h3>
+          <p className={`text-xs leading-relaxed font-light ${t.muted}`}>{desc}</p>
+        </div>
+
+        <div className={`mt-6 pt-4 border-t flex items-center justify-between text-[10px] font-mono uppercase tracking-widest transition-colors ${t.borderSoft} ${t.subtle} group-hover:text-cyan-600`}>
+          <span>View All</span>
+          <ArrowRight size={13} className="group-hover:translate-x-1.5 transition-transform" />
+        </div>
+      </SpotlightCard>
+    </motion.div>
+  </NavLink>
 );
 
-const FooterLink = ({ label, to }) => (
+const FooterLink = ({ label, to, t }) => (
   <li>
-    <NavLink to={to} className="text-[10px] font-black text-white/40 uppercase tracking-widest hover:text-cyan-400 transition-colors flex items-center gap-2 group">
-      <ChevronRight size={10} className="opacity-0 group-hover:opacity-100 -translate-x-2 group-hover:translate-x-0 transition-all" />
+    <NavLink to={to} className={`text-[10px] font-black uppercase tracking-[0.2em] transition-colors flex items-center gap-2 group ${t.subtle} ${t.hoverLink}`}>
+      <ChevronRight size={10} className="opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0 transition-all text-cyan-600" />
       {label}
     </NavLink>
   </li>
-);
-
-const FooterSocialLink = ({ icon }) => (
-  <button className="group w-10 h-10 bg-white/[0.02] border border-white/5 rounded-xl flex items-center justify-center transition-all hover:bg-white/[0.05] hover:border-white/20">
-    {icon}
-  </button>
 );
 
 export default LandingPage;

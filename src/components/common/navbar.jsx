@@ -2,10 +2,11 @@ import { NavLink, Link, useNavigate } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser, getLeaderboard } from '../../store/authSlice';
 import { toggleThemeAction } from '../../store/themeSlice';
+import toast from 'react-hot-toast';
 import { 
-  Bell, BrainCircuit, Trophy, Binary, 
+  ArrowRight, Bell, Trophy, Binary, 
   MessageSquare, Layers, ChevronDown, LogOut, 
-  Sun, Moon, Zap, Menu, X, Star, LayoutDashboard,Cpu, List, Settings
+  Sun, Moon, Menu, X, Star, LayoutDashboard, Cpu, List, Settings
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect, useRef, useMemo } from 'react';
@@ -35,10 +36,16 @@ const Navbar = () => {
   }, [isAuthenticated, dispatch]);
 
   const currentUserStats = useMemo(() => {
+    const solvedCount = user?.problemSolvedCount ?? (
+      Array.isArray(user?.problemSolved) 
+        ? user.problemSolved.length 
+        : (user?.problemSolved || 0)
+    );
+
     const defaultStats = {
       rank: "---",
       points: user?.totalPoints || 0,
-      solved: Array.isArray(user?.problemSolved) ? user.problemSolved.length : (user?.problemSolved || 0)
+      solved: solvedCount
     };
 
     if (!leaderboard || !user) return defaultStats;
@@ -50,9 +57,9 @@ const Navbar = () => {
       return {
         rank: `#${index + 1}`,
         points: liveData.totalPoints || 0,
-        solved: Array.isArray(liveData.problemSolved) 
-          ? liveData.problemSolved.length 
-          : (liveData.problemSolved || 0)
+        solved: typeof liveData.problemSolved === 'number'
+          ? liveData.problemSolved
+          : (Array.isArray(liveData.problemSolved) ? liveData.problemSolved.length : 0)
       };
     }
 
@@ -83,12 +90,12 @@ const Navbar = () => {
 
   const getAvatar = () => {
     if (user?.profilePicture) return user.profilePicture;
-    const name = user?.firstName || "User";
     return `https://cdn.pixabay.com/photo/2024/08/01/18/20/anime-8937914_640.png`;
   };
 
   const handleLogout = () => {
     dispatch(logoutUser());
+    toast.success("Disconnected from Neural Nexus", { icon: "🔌" });
     setOpen(false);
     navigate("/");
   };
@@ -111,9 +118,6 @@ const Navbar = () => {
       `}>
         
         <Link to={isAuthenticated ? "/home" : "/"} className="flex items-center gap-3 group">
-          <div className="relative p-1.5 bg-cyan-500/10 rounded-xl border border-cyan-500/20 group-hover:border-cyan-500/50 transition-all">
-            <BrainCircuit className="text-cyan-400" size={18} />
-          </div>
           <div className="flex flex-col">
             <span className="logo-font animate-shimmer text-[14px] font-bold tracking-[0.2em] uppercase leading-none text-white">Medhaverse</span>
             <span className="text-[7px] text-red-500/60 tracking-[0.4em] uppercase mt-1 font-black">Neural Core</span>
@@ -144,11 +148,9 @@ const Navbar = () => {
         </button>
 
           {!isAuthenticated ? (
-            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-              <Link to="/signup" className="nav-font text-[10px] font-black tracking-[0.2em] uppercase bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 text-white px-6 py-2.5 rounded-full shadow-[0_0_20px_rgba(34,211,238,0.3)] flex items-center gap-2 border border-white/20">
-                Enter Nexus <Zap size={11} fill="currentColor" />
-              </Link>
-            </motion.div>
+            <Link to="/signup" className="modern-primary-button px-5 py-2.5 text-xs">
+              Enter Nexus <ArrowRight size={14} />
+            </Link>
           ) : (
             <div className="relative">
               <button ref={buttonRef} onClick={() => setOpen(!open)} className="flex items-center gap-2 p-1 pr-3 rounded-full bg-white/5 border border-white/10 hover:border-cyan-500/40 transition-all group">

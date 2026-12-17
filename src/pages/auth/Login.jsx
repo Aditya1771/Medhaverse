@@ -5,7 +5,8 @@ import { z } from "zod";
 import { useDispatch, useSelector } from "react-redux";
 import { NavLink, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion"; 
-import { Zap, Database } from "lucide-react"; 
+import { ArrowRight, Database } from "lucide-react"; 
+import toast from "react-hot-toast";
 import { loginUser,clearError } from "../../store/authSlice";
 
 const loginSchema = z.object({
@@ -44,7 +45,14 @@ const Login = () => {
     if (isAuthenticated) navigate("/");
   }, [isAuthenticated, navigate]);
 
-  const onSubmit = (data) => dispatch(loginUser(data));
+  const onSubmit = async (data) => {
+    const res = await dispatch(loginUser(data));
+    if (loginUser.fulfilled.match(res)) {
+      toast.success(`Welcome back, ${res.payload?.firstName || 'Coder'}!`);
+    } else {
+      toast.error(res.payload || "Login failed. Please check credentials.");
+    }
+  };
 
   const containerVars = {
     hidden: { opacity: 0 },
@@ -123,12 +131,9 @@ const Login = () => {
                   <button 
                     disabled={loading}
                     type="submit" 
-                    className="group relative px-10 py-4 overflow-hidden rounded-full transition-all duration-300 hover:scale-105 active:scale-95 shadow-xl"
+                    className="modern-primary-button w-full px-6 py-3.5 text-sm"
                   >
-                    <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500" />
-                    <span className="relative flex items-center gap-3 text-white font-black uppercase text-[10px] tracking-[0.2em]">
-                      {loading ? "Syncing..." : <>Enter <Zap size={14} fill="currentColor" /></>}
-                    </span>
+                    {loading ? "Signing in..." : <>Enter <ArrowRight size={16} /></>}
                   </button>
                 </motion.div>
               </form>
@@ -186,7 +191,7 @@ const Login = () => {
                     key={`bit-${i}`}
                     initial={{ y: 100, x: (i - 6) * 30, opacity: 0 }}
                     animate={{ y: [-100, -250], opacity: [0, 0.8, 0], scale: [0, 1, 0] }}
-                    transition={{ duration: 3 + Math.random() * 4, repeat: Infinity, delay: i * 0.5 }}
+                    transition={{ duration: 3 + (i % 4), repeat: Infinity, delay: i * 0.5 }}
                     className="absolute w-1.5 h-1.5 rounded-full bg-cyan-300"
                 />
              ))}

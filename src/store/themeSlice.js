@@ -3,11 +3,15 @@ import { createSlice } from '@reduxjs/toolkit';
 
 // Function to set the initial theme class on load
 const setInitialTheme = () => {
-  const isDark = localStorage.getItem('theme') !== 'light';
-  if (!isDark) {
-    document.documentElement.classList.add('light-theme');
-  } else {
-    document.documentElement.classList.remove('light-theme');
+  const isDark = typeof window !== 'undefined' ? localStorage.getItem('theme') !== 'light' : true;
+  if (typeof document !== 'undefined') {
+    if (!isDark) {
+      document.documentElement.classList.add('light-theme');
+      document.documentElement.classList.remove('dark');
+    } else {
+      document.documentElement.classList.remove('light-theme');
+      document.documentElement.classList.add('dark');
+    }
   }
   return isDark;
 };
@@ -20,13 +24,19 @@ const themeSlice = createSlice({
   reducers: {
     toggleThemeAction: (state) => {
       state.isDark = !state.isDark;
-      localStorage.setItem('theme', state.isDark ? 'dark' : 'light');
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('theme', state.isDark ? 'dark' : 'light');
+      }
       
-      // Toggle class with transition
-      if (state.isDark) {
-        document.documentElement.classList.remove('light-theme');
-      } else {
-        document.documentElement.classList.add('light-theme');
+      // Synchronize both .light-theme and Tailwind standard .dark
+      if (typeof document !== 'undefined') {
+        if (state.isDark) {
+          document.documentElement.classList.remove('light-theme');
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.add('light-theme');
+          document.documentElement.classList.remove('dark');
+        }
       }
     },
   },

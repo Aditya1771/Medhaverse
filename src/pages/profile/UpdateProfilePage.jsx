@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
+import toast from 'react-hot-toast';
 import { 
   User, Camera, Save, ArrowLeft, 
   Globe, Link as LinkIcon, Info, Layout, Edit3
@@ -22,8 +23,7 @@ const UpdateProfilePage = () => {
     about: user?.about || ''
   });
 
-  const [imagePreview, setImagePreview] = useState(user?.profilePicture || null);
-  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewImage, setPreviewImage] = useState(user?.profilePicture || null);
 
   const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
@@ -32,9 +32,8 @@ const UpdateProfilePage = () => {
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      setSelectedFile(file);
       const reader = new FileReader();
-      reader.onloadend = () => setImagePreview(reader.result);
+      reader.onloadend = () => setPreviewImage(reader.result);
       reader.readAsDataURL(file);
     }
   };
@@ -49,15 +48,17 @@ const handleSubmit = async (e) => {
         githubUrl: formData.githubUrl,
         linkedinUrl: formData.linkedinUrl,
         about: formData.about,
-        profilePicture: imagePreview // This is the Base64 string
+        profilePicture: previewImage // This is the Base64 string
     };
 
     // Dispatch the plain object
     const resultAction = await dispatch(updateUser(payload));
     
     if (updateUser.fulfilled.match(resultAction)) {
+      toast.success("Profile updated successfully!");
       navigate('/profile');
     } else {
+      toast.error(resultAction.payload || "Failed to update profile");
       console.error("Update failed:", resultAction.payload);
     }
 };
@@ -99,7 +100,7 @@ const handleSubmit = async (e) => {
                             className="relative w-full h-full rounded-full cursor-pointer overflow-hidden ring-2 ring-white/10 ring-offset-4 ring-offset-[#030306] group-hover:ring-cyan-500/50 transition-all"
                         >
                             <img 
-                                src={imagePreview || `https://cdn.pixabay.com/photo/2024/08/01/18/20/anime-8937914_640.png`} 
+                                src={previewImage || `https://cdn.pixabay.com/photo/2024/08/01/18/20/anime-8937914_640.png`} 
                                 alt="Profile" 
                                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
                             />
