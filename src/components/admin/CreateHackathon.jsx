@@ -99,7 +99,7 @@ const CreateHackathon = () => {
       reset();
       setSelectedJudges([]);
     } catch (error) {
-      toast.error(error.response?.data || "Broadcast failed", { id: tid });
+      toast.error(error.response?.data?.message || error.response?.data || "Broadcast failed", { id: tid });
     }
   };
 

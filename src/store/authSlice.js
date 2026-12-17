@@ -76,6 +76,21 @@ export const clearNotifications = createAsyncThunk(
   }
 );
 
+export const deleteNotificationThunk = createAsyncThunk(
+  'auth/deleteNotification',
+  async (notifId, { dispatch, rejectWithValue }) => {
+    try {
+      dispatch(removeNotificationLocal(notifId));
+      if (notifId && typeof notifId === 'string' && notifId.length === 24) {
+        await axiosClient.delete(`/user/notification/${notifId}`);
+      }
+      return notifId;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to delete notification');
+    }
+  }
+);
+
 // --- NEW THUNK FOR PROFILE UPDATE ---
 export const updateUser = createAsyncThunk(
   'auth/updateUser',
@@ -102,6 +117,13 @@ const authSlice = createSlice({
   reducers:{
     clearError: (state) => {
       state.error = null;
+    },
+    removeNotificationLocal: (state, action) => {
+      if (state.user && state.user.notifications) {
+        state.user.notifications = state.user.notifications.filter(
+          (n, i) => (n._id ? n._id !== action.payload : i !== action.payload)
+        );
+      }
     }
   },
   extraReducers: (builder) => {
@@ -166,16 +188,20 @@ const authSlice = createSlice({
         state.leaderboardLoading = false;
         state.leaderboard = action.payload;
 
-        if (state.user && action.payload) {
+        if (state.user && action.payload && Array.isArray(action.payload)) {
           const updatedMe = action.payload.find(u => u._id === state.user._id);
           if (updatedMe) {
+            const solvedCount = typeof updatedMe.problemSolved === 'number'
+              ? updatedMe.problemSolved
+              : (Array.isArray(updatedMe.problemSolved) ? updatedMe.problemSolved.length : 0);
+
             state.user = { 
               ...state.user, 
-              totalPoints: updatedMe.totalPoints, 
-              currentStreak: updatedMe.currentStreak,
-              longestStreak: updatedMe.longestStreak,
-              badges: updatedMe.badges,
-              problemSolvedCount: updatedMe.problemSolved ? updatedMe.problemSolved.length : 0
+              totalPoints: updatedMe.totalPoints ?? state.user.totalPoints, 
+              currentStreak: updatedMe.currentStreak ?? state.user.currentStreak,
+              longestStreak: updatedMe.longestStreak ?? state.user.longestStreak,
+              badges: updatedMe.badges || state.user.badges,
+              problemSolvedCount: solvedCount
             };
           }
         }
@@ -210,5 +236,5 @@ const authSlice = createSlice({
   }
 });
 
-export const { clearError } = authSlice.actions;
+export const { clearError, removeNotificationLocal } = authSlice.actions;
 export default authSlice.reducer;

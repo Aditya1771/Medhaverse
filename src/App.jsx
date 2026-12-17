@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Toaster } from "react-hot-toast";
 import Login from "./pages/auth/Login";
 import SignUp from "./pages/auth/SignUp";
 import HomePage from "./pages/user/HomePage"
@@ -22,6 +23,7 @@ import UpdateProfilePage from "./pages/profile/UpdateProfilePage";
 
 function App() {
   const { isAuthenticated, loading, user } = useSelector((state) => state.auth);
+  const isDark = useSelector((state) => state.theme?.isDark ?? true);
   const dispatch = useDispatch();
   const location = useLocation();
 
@@ -40,7 +42,39 @@ function App() {
   }
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-[#010208]">
+    <div className="h-screen flex flex-col overflow-hidden bg-[#010208] text-foreground">
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 3500,
+          style: {
+            background: isDark ? '#0c0d14' : '#ffffff',
+            color: isDark ? '#f8fafc' : '#0f172a',
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(15, 23, 42, 0.12)',
+            borderRadius: '16px',
+            fontSize: '12px',
+            fontFamily: "'Space Grotesk', sans-serif",
+            fontWeight: 600,
+            boxShadow: isDark 
+              ? '0 20px 40px -10px rgba(0,0,0,0.8), 0 0 20px rgba(6,182,212,0.15)' 
+              : '0 10px 30px -5px rgba(0,0,0,0.1)',
+            backdropFilter: 'blur(16px)',
+            zIndex: 99999
+          },
+          success: {
+            iconTheme: {
+              primary: '#10b981',
+              secondary: isDark ? '#0c0d14' : '#ffffff',
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: '#f43f5e',
+              secondary: isDark ? '#0c0d14' : '#ffffff',
+            },
+          },
+        }}
+      />
       {!hideNavbar && (
         <Navbar user={user} isAuthenticated={isAuthenticated} />
       )}
